@@ -1,5 +1,6 @@
 name: Build PROJECT ARACHNID Android APK
 
+# Keep SDK setup on supported packages; do not request the removed legacy "tools" package.
 on:
   workflow_dispatch:
   push:
