@@ -148,7 +148,7 @@ GpuInfo probeVulkan() {
     }
 
     uint32_t instanceVersion = VK_API_VERSION_1_0;
-    if (vkEnumerateInstanceVersion != nullptr) vkEnumerateInstanceVersion(&instanceVersion);
+    vkEnumerateInstanceVersion(&instanceVersion);
     info.instanceApiVersion = instanceVersion;
     info.instanceApiVersionText = versionText(instanceVersion);
 
@@ -178,7 +178,6 @@ GpuInfo probeVulkan() {
     info.deviceApiVersionText = versionText(properties.apiVersion);
     info.driverVersion = properties.driverVersion;
     info.driverVersionText = driverVersionText(properties.vendorID, properties.driverVersion);
-    info.driverIdName = std::string("driverID ") + std::to_string(static_cast<int>(properties.driverID));
     info.maxImageDimension2D = properties.limits.maxImageDimension2D;
     info.maxFramebufferWidth = properties.limits.maxFramebufferWidth;
     info.maxFramebufferHeight = properties.limits.maxFramebufferHeight;
@@ -252,9 +251,10 @@ GpuInfo probeVulkan() {
     if (getProperties2 != nullptr && info.instanceApiVersion >= VK_API_VERSION_1_1) {
         getProperties2(device, &properties2);
         info.driverInfo = driverProperties.driverInfo;
+        info.driverIdName = std::string("driverID ") + std::to_string(static_cast<int>(driverProperties.driverID));
         info.conformanceVersion = std::to_string(driverProperties.conformanceVersion.major) + "." +
                                   std::to_string(driverProperties.conformanceVersion.minor) + "." +
-                                  std::to_string(driverProperties.conformanceVersion.subpatch);
+                                  std::to_string(driverProperties.conformanceVersion.subminor);
     }
 
     vkDestroyInstance(instance, nullptr);
