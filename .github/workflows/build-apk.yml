@@ -26,9 +26,13 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install pinned Android SDK, NDK and CMake
+        shell: bash
         run: |
+          set -euo pipefail
           sdkmanager --install \
             "platforms;android-35" \
             "build-tools;35.0.0" \
@@ -58,6 +62,7 @@ jobs:
 
       - name: Run native host tests
         working-directory: ${{ steps.project.outputs.project_dir }}
+        shell: bash
         run: |
           set -euo pipefail
           gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -O2 \
@@ -73,15 +78,14 @@ jobs:
 
       - name: Run unit tests and build debug APK
         working-directory: ${{ steps.project.outputs.project_dir }}
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
-        run: gradle --no-daemon --stacktrace test assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          gradle --no-daemon --stacktrace test assembleDebug
 
       - name: Validate packaged native ELF load alignment
         working-directory: ${{ steps.project.outputs.project_dir }}
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         shell: bash
         run: |
           set -euo pipefail
