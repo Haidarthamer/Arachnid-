@@ -81,6 +81,7 @@ data class PeInspection(
         get() = if (timeDateStamp > 0) java.time.Instant.ofEpochSecond(timeDateStamp).toString() else null
 }
 
+@Serializable
 enum class PeArchitecture(val label: String, val description: String) {
     X86("x86", "32-bit x86 Windows binary"),
     X86_64("x86-64", "64-bit x86 Windows binary"),
@@ -132,8 +133,10 @@ data class GameProfile(
     val preset: PerformancePreset = PerformancePreset.BALANCED,
 )
 
+@Serializable
 enum class FramePacing { OFF, BALANCED, STRICT }
 
+@Serializable
 enum class PerformancePreset(val label: String, val description: String) {
     COMPATIBILITY("Compatibility", "Lowest resolution scale, conservative frame limit. Chosen when stability matters more than image quality."),
     BALANCED("Balanced", "100% resolution scale and a 30 FPS target. Default for untested titles."),
@@ -143,6 +146,7 @@ enum class PerformancePreset(val label: String, val description: String) {
 
 // --------------------------------------------------------------- runtime pieces
 
+@Serializable
 enum class RuntimeComponentKind {
     WINDOWS_COMPATIBILITY,
     CPU_TRANSLATION,
@@ -151,6 +155,7 @@ enum class RuntimeComponentKind {
     SUPPORT_LIBRARY,
 }
 
+@Serializable
 enum class IntegrityState {
     /** Manifest carries a SHA-256 value and every file matched it. */
     VERIFIED,
@@ -419,6 +424,7 @@ data class LaunchStep(
     val detail: String = "",
 )
 
+@Serializable
 enum class StepStatus { PASSED, FAILED, SKIPPED }
 
 @Serializable

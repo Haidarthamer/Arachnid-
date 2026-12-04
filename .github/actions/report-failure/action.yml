@@ -28,8 +28,17 @@ runs:
           if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
             echo "Log: \`$LOG_FILE\` (last 8000 bytes)"
             echo
+            ERRORS="$(grep -nE '^e: |^error:|error: |FAILURE:|What went wrong|A problem occurred|Execution failed' "$LOG_FILE" | head -40 || true)"
+            if [ -n "$ERRORS" ]; then
+              echo 'Compiler / task errors:'
+              echo
+              echo '~~~'
+              printf '%s\n' "$ERRORS" | cut -c1-400
+              echo '~~~'
+              echo
+            fi
             echo '~~~'
-            tail -c 8000 "$LOG_FILE" | sed 's/```/~~~ /g'
+            tail -c 6000 "$LOG_FILE" | sed 's/```/~~~ /g'
             echo '~~~'
           else
             echo "No captured log file was found."
