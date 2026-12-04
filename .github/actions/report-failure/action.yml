@@ -1,12 +1,8 @@
 name: Report build failure
 description: |
-  Posts the tail of a build log as a pull-request comment so the failure is
-  visible without downloading artifacts. Falls back to the job summary when no
-  pull request is associated with the branch.
+  Posts the tail of the captured CI log as a pull-request comment and into the
+  job summary, so a failure is diagnosable without downloading artifacts.
 inputs:
-  log:
-    description: Path to the captured log file.
-    required: true
   title:
     description: Short headline for the comment.
     required: true
@@ -15,33 +11,36 @@ runs:
   steps:
     - name: Publish failure details
       shell: bash
+      continue-on-error: true
       env:
         GH_TOKEN: ${{ github.token }}
-        LOG_PATH: ${{ inputs.log }}
         HEADLINE: ${{ inputs.title }}
       run: |
         set -uo pipefail
-        LOG_FILE="$LOG_PATH"
-        if [ ! -f "$LOG_FILE" ]; then
-          LOG_FILE="$(ls -t *.log 2>/dev/null | head -1)"
-        fi
-        if [ -z "${LOG_FILE:-}" ] || [ ! -f "$LOG_FILE" ]; then
-          echo "No log file available." | tee -a "$GITHUB_STEP_SUMMARY"
-          exit 0
-        fi
+        COMMENT="failure-comment.md"
+        LOG_FILE=""
+        for candidate in "ci/build.log" "native-tests.log" "build.log"; do
+          if [ -f "$candidate" ]; then LOG_FILE="$candidate"; fi
+        done
         {
           echo "### ${HEADLINE}"
-          echo ''
-          echo '```'
-          tail -c 8000 "$LOG_FILE" | sed 's/```/~~~ /g'
-          echo '```'
-        } > failure-comment.md
-        sed -e 's/```/~~~ /g' -n '1,400p' "$LOG_FILE" > /dev/null || true
-        cat failure-comment.md >> "$GITHUB_STEP_SUMMARY"
+          echo
+          if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
+            echo "Log: \`$LOG_FILE\` (last 8000 bytes)"
+            echo
+            echo '~~~'
+            tail -c 8000 "$LOG_FILE" | sed 's/```/~~~ /g'
+            echo '~~~'
+          else
+            echo "No captured log file was found."
+          fi
+        } > "$COMMENT"
+        cat "$COMMENT" >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || true
         BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-        PR_NUMBER="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+        PR_NUMBER="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' 2>/dev/null || echo "")"
         if [ -n "${PR_NUMBER:-}" ] && [ "$PR_NUMBER" != "null" ]; then
-          gh pr comment "$PR_NUMBER" --body-file failure-comment.md || echo "could not comment on PR $PR_NUMBER"
+          gh pr comment "$PR_NUMBER" --body-file "$COMMENT" || echo "could not comment on PR $PR_NUMBER"
         else
-          echo "No open pull request for branch $BRANCH; failure details are in the job summary."
+          echo "No open pull request for branch $BRANCH; details are in the job summary."
         fi
+        exit 0

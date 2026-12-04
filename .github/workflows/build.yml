@@ -22,6 +22,7 @@ env:
   COMPILE_SDK: '36'
   BUILD_TOOLS: '36.0.0'
   GRADLE_VERSION: '8.11.1'
+  CI_LOG: ci/build.log
 
 jobs:
   native-tests:
@@ -32,29 +33,24 @@ jobs:
 
       - name: Show toolchain
         run: |
-          g++ --version | head -1
-          python3 --version
-          cmake --version | head -1 || true
+          mkdir -p ci
+          {
+            g++ --version | head -1
+            python3 --version
+          } 2>&1 | tee -a "$CI_LOG"
 
       - name: Build and run native tests
         run: |
+          mkdir -p ci
           set -o pipefail
-          bash scripts/build_host_tests.sh 2>&1 | tee native-tests.log
+          bash scripts/build_host_tests.sh 2>&1 | tee -a "$CI_LOG"
 
       - name: Report failure
         if: failure()
+        continue-on-error: true
         uses: ./.github/actions/report-failure
         with:
-          log: native-tests.log
           title: Native host tests failed
-
-      - name: Upload native test log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-test-log
-          path: native-tests.log
-          if-no-files-found: warn
 
   build-apk:
     name: Build debug APK
@@ -69,19 +65,43 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Locate and prepare the Android SDK
+        run: |
+          mkdir -p ci
+          set -o pipefail
+          {
+            echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+            echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-unset}"
+            SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            echo "Using SDK at $SDK_DIR"
+            test -d "$SDK_DIR" || { echo "No Android SDK found on this runner"; exit 1; }
+            echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+            echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+            SDKMGR="$(command -v sdkmanager || true)"
+            if [ -z "$SDKMGR" ]; then
+              SDKMGR="$(find "$SDK_DIR" -name sdkmanager -type f | head -1)"
+            fi
+            echo "sdkmanager: $SDKMGR"
+            test -n "$SDKMGR" || { echo "sdkmanager not found"; exit 1; }
+            echo "SDKMANAGER=$SDKMGR" >> "$GITHUB_ENV"
+            "$SDKMGR" --version
+          } 2>&1 | tee -a "$CI_LOG"
 
       - name: Install SDK packages
         run: |
+          mkdir -p ci
           set -o pipefail
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-${COMPILE_SDK}" \
-            "build-tools;${BUILD_TOOLS}" \
-            "ndk;${NDK_VERSION}" \
-            "cmake;${CMAKE_VERSION}" 2>&1 | tail -20
+          {
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --install \
+              "platform-tools" \
+              "platforms;android-${COMPILE_SDK}" \
+              "build-tools;${BUILD_TOOLS}" \
+              "ndk;${NDK_VERSION}" \
+              "cmake;${CMAKE_VERSION}"
+            echo "Installed packages:"
+            "$SDKMANAGER" --list_installed | sed -n '1,40p'
+          } 2>&1 | tee -a "$CI_LOG"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -90,34 +110,27 @@ jobs:
 
       - name: Core unit tests (JVM)
         run: |
+          mkdir -p ci
           set -o pipefail
-          gradle --console=plain --stacktrace :core:test 2>&1 | tee core-tests.log
+          gradle --console=plain --stacktrace :core:test 2>&1 | tee -a "$CI_LOG"
 
       - name: Build and test the app
         run: |
+          mkdir -p ci
           set -o pipefail
-          gradle --console=plain --stacktrace :app:assembleDebug :app:testDebugUnitTest 2>&1 | tee build.log
+          gradle --console=plain --stacktrace :app:assembleDebug :app:testDebugUnitTest 2>&1 | tee -a "$CI_LOG"
 
       - name: Verify APK contents
         run: |
+          mkdir -p ci
           set -o pipefail
-          bash scripts/verify_apk.sh app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee verify.log
-
-      - name: Collect build diagnostics
-        if: always()
-        run: |
-          mkdir -p diagnostics
-          for f in core-tests.log build.log verify.log; do
-            [ -f "$f" ] && cp "$f" diagnostics/ || true
-          done
-          [ -d app/build/outputs/logs ] && cp -r app/build/outputs/logs diagnostics/ || true
-          ls -la diagnostics || true
+          bash scripts/verify_apk.sh app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee -a "$CI_LOG"
 
       - name: Report failure
         if: failure()
+        continue-on-error: true
         uses: ./.github/actions/report-failure
         with:
-          log: build.log
           title: Android build failed
 
       - name: Upload APK
@@ -134,7 +147,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-diagnostics
-          path: diagnostics/
+          path: ci/
           if-no-files-found: warn
           retention-days: 14
 
@@ -166,5 +179,5 @@ jobs:
           else
             gh release create "$TAG" dist/app-debug.apk \
               --title "Arachnid $TAG" \
-              --notes "Debug-signed APK built by GitHub Actions from commit $GITHUB_SHA. See docs/KNOWN_LIMITATIONS.md: Windows game execution is not available in this build."
+              --notes "Debug-signed APK built by GitHub Actions from commit $GITHUB_SHA. Windows game execution is not available in this build; see docs/KNOWN_LIMITATIONS.md."
           fi
