@@ -21,7 +21,7 @@ what is and is not working.
 | Area | Status | Where |
 | --- | --- | --- |
 | Native C++20 core (PE, ZIP, SHA-256, JSON, processes) | Implemented, 58 host tests passing | `native/`, `scripts/build_host_tests.sh` |
-| Windows PE32/PE32+ inspection | Implemented (headers, sections, RVA map, imports, exports, checksum, entropy) | `native/src/pe/peer_image.cpp` |
+| Windows PE32/PE32+ inspection | Implemented (headers, sections, RVA map, imports, exports, checksum, entropy) | `native/src/pe/pe_image.cpp` |
 | Safe archive extraction | Implemented (traversal, symlink, bomb, overwrite protection) | `native/src/archive/` |
 | Device, CPU, memory, thermal, storage detection | Implemented | `native/src/device/` |
 | Vulkan capability probing | Implemented (instance, device, extensions, features, memory) | `native/src/gpu/vulkan_probe.cpp` |
