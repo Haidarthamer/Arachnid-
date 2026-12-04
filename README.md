@@ -41,9 +41,9 @@ A debug-signed APK is attached to
 
 | Item | Value |
 | --- | --- |
-| File | `app-debug.apk`, 58,625,929 bytes |
-| SHA-256 | `6ace98d65c0be477d37c9742602cfd690236c9d1b3727eba7fc2a464202948a5` |
-| Built from | commit `8f72c0d` by workflow run `47423840649` |
+| File | `app-debug.apk`, 58,629,685 bytes |
+| SHA-256 | `34f3fd88655d2005825999ccaa22f55b0617d9adfc0cc670519731376a920c2d` |
+| Built from | commit `bdac0c2` by workflow run `47427413694` |
 | ABIs | `arm64-v8a` only; every `PT_LOAD` segment is 16 KB-page aligned |
 | Tests that gated the upload | 58 native host tests, 40 JVM/Android unit tests |
 

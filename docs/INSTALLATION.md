@@ -14,8 +14,8 @@
 1. Download `app-debug.apk` from
    [release `v0.1.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.1.0),
    or the `arachnid-debug-apk` artifact from the latest successful workflow run.
-   The released file is 58,625,929 bytes with SHA-256
-   `6ace98d65c0be477d37c9742602cfd690236c9d1b3727eba7fc2a464202948a5`; check it
+   The released file is 58,629,685 bytes with SHA-256
+   `34f3fd88655d2005825999ccaa22f55b0617d9adfc0cc670519731376a920c2d`; check it
    with `sha256sum app-debug.apk` before installing.
 2. Allow installation from the browser/file manager you used (Android asks once).
 3. Install. The package id is `com.arachnid.runtime` for release builds and
