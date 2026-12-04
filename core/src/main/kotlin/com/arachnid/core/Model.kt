@@ -117,7 +117,8 @@ data class GameEntry(
 
 @Serializable
 data class GameProfile(
-    val gameId: String,
+    /** Empty when used as a template (for example by [ProfileValidator.applyPreset]). */
+    val gameId: String = "",
     val runtimeBackendId: String = "windows-native-arm64",
     val graphicsBackendId: String = "vulkan-system",
     val resolutionScalePercent: Int = 100,
