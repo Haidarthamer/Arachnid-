@@ -1,12 +1,19 @@
 name: Build and verify Arachnid
 
 on:
+  workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: 'Create this release tag and attach the APK (leave empty to only build)'
+        required: false
+        default: ''
   push:
     branches: ['**']
   pull_request:
-  workflow_dispatch:
   release:
     types: [published]
+  # Manual trigger that also publishes a release with the built APK attached.
+  # Run with: gh workflow run build.yml --ref <branch> -f publish_tag=v0.1.0
 
 permissions:
   contents: read
@@ -126,6 +133,37 @@ jobs:
           set -o pipefail
           bash scripts/verify_apk.sh app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee -a "$CI_LOG"
 
+      - name: Post build evidence to the pull request
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          {
+            echo "### Build succeeded"
+            echo
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| APK | \`$(basename "$APK")\` ($(stat -c %s "$APK") bytes) |"
+            echo "| SHA-256 | \`$(sha256sum "$APK" | cut -d' ' -f1)\` |"
+            echo "| ABI | \`$(unzip -Z1 "$APK" | grep -oE '^lib/[^/]+' | sort -u | tr '\n' ' ')\` |"
+            echo "| Native libs | \`$(unzip -Z1 "$APK" | grep -c '\.so$')\` packaged |"
+            echo "| Unit tests | \`$(grep -oE '[0-9]+ tests completed[^.]*' ci/build.log | tail -1)\` |"
+            echo "| Native tests | \`$(grep -oE '[0-9]+ passed, [0-9]+ failed[^\n]*' ci/build.log | tail -1)\` |"
+            echo
+            echo 'Verified by `scripts/verify_apk.sh`: required assets present, no foreign ABIs, every `PT_LOAD` segment aligned to at least 0x4000 (16 KB pages).'
+            echo
+            echo 'This proves the project compiles and packages correctly. It does not prove on-device behaviour — see `docs/TESTING.md`.'
+          } > summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          PR_NUMBER="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' 2>/dev/null || echo "")"
+          if [ -n "${PR_NUMBER:-}" ] && [ "$PR_NUMBER" != "null" ]; then
+            gh pr comment "$PR_NUMBER" --body-file summary.md || echo "could not comment on PR"
+          fi
+
       - name: Report failure
         if: failure()
         continue-on-error: true
@@ -153,7 +191,10 @@ jobs:
 
   publish:
     name: Publish APK to the release
-    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      github.event_name == 'release' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.publish_tag != '')
     runs-on: ubuntu-latest
     needs: build-apk
     permissions:
@@ -173,11 +214,33 @@ jobs:
         run: |
           set -euo pipefail
           ls -la dist
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ github.event.inputs.publish_tag }}"
+          if [ -z "$TAG" ]; then TAG="${GITHUB_REF_NAME}"; fi
+          echo "release tag: $TAG"
+          NOTES="$(cat <<'NOTES'
+          Debug-signed APK built by GitHub Actions.
+
+          ## What this build is
+          The Arachnid platform foundation: device and GPU probing, Vulkan capability
+          reporting, Windows PE inspection, safe archive extraction, a manifest-driven
+          runtime manager with SHA-256 verification, a native process manager, and the
+          full Compose interface.
+
+          ## What it is not
+          It does not run Windows games. Wine/WoW64, x86 translation (Box64/FEX) and DXVK
+          are not bundled, because no verified ARM64 build is recorded for this project.
+          The launch planner reports that and refuses to pretend otherwise.
+
+          **The Amazing Spider-Man (2012) compatibility has not been verified.**
+
+          See docs/KNOWN_LIMITATIONS.md in the repository for the full list.
+          NOTES
+          )"
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/app-debug.apk --clobber
           else
             gh release create "$TAG" dist/app-debug.apk \
               --title "Arachnid $TAG" \
-              --notes "Debug-signed APK built by GitHub Actions from commit $GITHUB_SHA. Windows game execution is not available in this build; see docs/KNOWN_LIMITATIONS.md."
+              --target "$GITHUB_SHA" \
+              --notes "$NOTES"
           fi
