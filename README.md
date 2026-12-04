@@ -10,10 +10,11 @@ The project targets ARM64 Android. Adreno and Mali must use separate GPU backend
 
 ## Build APK with GitHub Actions
 
-1. Open **Actions**.
-2. Select **Build PROJECT ARACHNID Android APK**.
-3. Select **Run workflow** on the branch containing the project archive.
-4. Download the **PROJECT-ARACHNID-debug-apk** artifact from the completed run.
+1. Replace the repository-root file `PROJECT_ARACHNID_FIXED.zip` with the latest Phase 1 export from Gemini (the archive must contain the top-level `arachnid/` directory and `tests/host/test_process.c`).
+2. Open **Actions**.
+3. Select **Build PROJECT ARACHNID Android APK**.
+4. Select **Run workflow** on the branch containing the project archive.
+5. Download the **PROJECT-ARACHNID-debug-apk** artifact from the completed run.
 
 The workflow locates the Android project by searching the extracted archive for `settings.gradle.kts` and `app/build.gradle.kts`. It installs JDK 17, Android SDK 35, NDK `29.0.14206865`, CMake `3.22.1`, and Gradle `8.9`; runs host C tests and Gradle unit tests; builds the debug APK; and checks every packaged native library's PT_LOAD alignment for 16 KB pages.
 
