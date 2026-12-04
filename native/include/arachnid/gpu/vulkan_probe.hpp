@@ -6,6 +6,7 @@
 // screen before any game is launched.
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace arachnid::gpu {

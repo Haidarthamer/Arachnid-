@@ -1,6 +1,7 @@
 // PROJECT ARACHNID - device snapshot used by the Home and Diagnostics screens.
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace arachnid::device {
