@@ -28,7 +28,7 @@ runs:
           if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
             echo "Log: \`$LOG_FILE\` (last 8000 bytes)"
             echo
-            ERRORS="$(grep -nE '^e: |^error:|error: |FAILURE:|What went wrong|A problem occurred|Execution failed' "$LOG_FILE" | head -40 || true)"
+            ERRORS="$(grep -nE '^e: |^error:|error: |FAILED$|FAILED|tests completed|AssertionFailedError|expected:|What went wrong|Execution failed' "$LOG_FILE" | head -50 || true)"
             if [ -n "$ERRORS" ]; then
               echo 'Compiler / task errors:'
               echo

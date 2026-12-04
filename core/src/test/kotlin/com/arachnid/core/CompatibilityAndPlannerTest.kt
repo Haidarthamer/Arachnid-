@@ -176,7 +176,9 @@ class CompatibilityAndPlannerTest {
         assertTrue(vulkanOk.supportsD3D9Translation)
         assertFalse(vulkanOk.copy(hasGraphicsQueue = false).supportsD3D9Translation)
         assertFalse(vulkanOk.copy(vulkanAvailable = false).supportsD3D9Translation)
-        assertTrue(vulkanOk.copy(hasSwapchain = false, hasMaintenance1 = true).supportsD3D9Translation)
+        // A swapchain-capable queue is mandatory for presenting a D3D9 swap chain.
+        assertFalse(vulkanOk.copy(hasSwapchain = false, hasMaintenance1 = true).supportsD3D9Translation)
+        assertTrue(vulkanOk.copy(hasSwapchain = true, hasMaintenance1 = false).supportsD3D9Translation)
     }
 
     @Test
