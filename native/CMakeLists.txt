@@ -27,7 +27,7 @@ set(ARCHNID_CORE_SOURCES
 
 add_library(arachnid_core STATIC ${ARCHNID_CORE_SOURCES})
 target_include_directories(arachnid_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_compile_options(arachnid_core PRIVATE -Wall -Wextra -Wpedantic -fno-exceptions=OFF)
+target_compile_options(arachnid_core PRIVATE -Wall -Wextra -Wpedantic)
 
 if(ANDROID)
     # 16 KB page size support: Google Play requires it for new app releases and

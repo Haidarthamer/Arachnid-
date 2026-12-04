@@ -144,7 +144,23 @@ ProcessResult runProcess(const ProcessRequest& request) {
     }
     posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
     if (!request.workingDirectory.empty()) {
+#if defined(__ANDROID__) && (__ANDROID_API__ < 34)
+        // posix_spawn_file_actions_addchdir_np() only exists from Android 14
+        // (API 34). Report the limitation instead of ignoring the request, so a
+        // caller never believes the child ran somewhere it did not.
+        posix_spawn_file_actions_destroy(&actions);
+        close(outPipe.readFd);
+        close(outPipe.writeFd);
+        if (!request.mergeStderrIntoStdout) {
+            close(errPipe.readFd);
+            close(errPipe.writeFd);
+        }
+        return failWith(ErrorCode::kUnsupported,
+                        "A working-directory override requires Android 14 (API 34) or newer; this device's API "
+                        "level does not provide posix_spawn_file_actions_addchdir_np().");
+#else
         posix_spawn_file_actions_addchdir_np(&actions, request.workingDirectory.c_str());
+#endif
     }
 
     posix_spawnattr_t attributes;

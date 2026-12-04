@@ -574,7 +574,8 @@ class ArachnidController(private val application: Application) {
                     ProcessRequest(
                         executable = launcher.absolutePath,
                         arguments = listOf(game.executablePath.ifBlank { game.executableUri }) + profile.launchArguments,
-                        workingDirectory = launcher.parentFile.absolutePath + "/prefix/drive_c",
+                        // The launcher resolves its own prefix; passing a working
+                        // directory would need API 34+ on Android.
                         timeoutMillis = 20_000,
                         maxOutputBytes = 128 * 1024,
                         mergeStderrIntoStdout = false,
