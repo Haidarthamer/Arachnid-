@@ -149,7 +149,7 @@ jobs:
             echo "| APK | \`$(basename "$APK")\` ($(stat -c %s "$APK") bytes) |"
             echo "| SHA-256 | \`$(sha256sum "$APK" | cut -d' ' -f1)\` |"
             echo "| ABI | \`$(unzip -Z1 "$APK" | grep -oE '^lib/[^/]+' | sort -u | tr '\n' ' ')\` |"
-            echo "| Native libs | \`$(unzip -Z1 "$APK" | grep -c '\.so$')\` packaged |"
+            echo "| Native libs | \`$(unzip -Z1 "$APK" | grep '\.so$' | xargs -r -n1 basename | sort | tr '\n' ' ')\` |"
             echo "| Unit tests | \`$(python3 scripts/test_totals.py '*/build/test-results/**/*.xml')\` |"
             echo "| Native tests | \`$(grep -oE '[0-9]+ passed, [0-9]+ failed[^\n]*' ci/build.log | tail -1)\` |"
             echo
