@@ -693,7 +693,9 @@ class ArachnidController(private val application: Application) {
     private fun installedAndVerified(prefix: String): Boolean =
         _installed.value.any { it.id.startsWith(prefix) && it.integrity == IntegrityState.VERIFIED }
 
-    fun logLevel(level: LoggingLevel) = logs.minimumLevel = level
+    fun logLevel(level: LoggingLevel) {
+        logs.minimumLevel = level
+    }
 
     fun logCompatibility(record: String) {
         logs.info("Compatibility", record)
