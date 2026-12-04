@@ -1,0 +1,47 @@
+name: Report build failure
+description: |
+  Posts the tail of a build log as a pull-request comment so the failure is
+  visible without downloading artifacts. Falls back to the job summary when no
+  pull request is associated with the branch.
+inputs:
+  log:
+    description: Path to the captured log file.
+    required: true
+  title:
+    description: Short headline for the comment.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Publish failure details
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        LOG_PATH: ${{ inputs.log }}
+        HEADLINE: ${{ inputs.title }}
+      run: |
+        set -uo pipefail
+        LOG_FILE="$LOG_PATH"
+        if [ ! -f "$LOG_FILE" ]; then
+          LOG_FILE="$(ls -t *.log 2>/dev/null | head -1)"
+        fi
+        if [ -z "${LOG_FILE:-}" ] || [ ! -f "$LOG_FILE" ]; then
+          echo "No log file available." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        {
+          echo "### ${HEADLINE}"
+          echo ''
+          echo '```'
+          tail -c 8000 "$LOG_FILE" | sed 's/```/~~~ /g'
+          echo '```'
+        } > failure-comment.md
+        sed -e 's/```/~~~ /g' -n '1,400p' "$LOG_FILE" > /dev/null || true
+        cat failure-comment.md >> "$GITHUB_STEP_SUMMARY"
+        BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+        PR_NUMBER="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+        if [ -n "${PR_NUMBER:-}" ] && [ "$PR_NUMBER" != "null" ]; then
+          gh pr comment "$PR_NUMBER" --body-file failure-comment.md || echo "could not comment on PR $PR_NUMBER"
+        else
+          echo "No open pull request for branch $BRANCH; failure details are in the job summary."
+        fi

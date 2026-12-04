@@ -1,0 +1,89 @@
+{
+  "generatedBy": "Arachnid runtime manifest",
+  "schemaVersion": 1,
+  "components": [
+    {
+      "id": "wine-wow64-arm64",
+      "displayName": "Wine with WoW64 (ARM64)",
+      "kind": "WINDOWS_COMPATIBILITY",
+      "version": "0.0.0-unbundled",
+      "architecture": "arm64-v8a",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://gitlab.winehq.org/wine/wine",
+      "sourceUrl": "https://gitlab.winehq.org/wine/wine",
+      "downloadUrl": null,
+      "archiveSha256": null,
+      "archiveSizeBytes": 0,
+      "requiresComponents": [],
+      "files": [],
+      "description": "Windows API compatibility layer. Arachnid ships no Wine binaries and no Wine source. A build must be produced or obtained by the user, then imported with a package manifest that records its SHA-256.",
+      "limitations": [
+        "No verified ARM64 Wine/WoW64 build is published by this project.",
+        "Android rejects execve() of files in app-writable storage, so Wine has to be packaged and loaded in-process rather than executed as a program.",
+        "The component is listed so the Runtime Manager can report its true state (absent) instead of pretending it exists."
+      ]
+    },
+    {
+      "id": "box64-arm64",
+      "displayName": "Box64 (x86-64 to ARM64 translation)",
+      "kind": "CPU_TRANSLATION",
+      "version": "0.0.0-unbundled",
+      "architecture": "arm64-v8a",
+      "license": "MIT",
+      "homepage": "https://github.com/ptitSeb/box64",
+      "sourceUrl": "https://github.com/ptitSeb/box64",
+      "downloadUrl": null,
+      "archiveSha256": null,
+      "archiveSizeBytes": 0,
+      "requiresComponents": [],
+      "files": [],
+      "description": "Dynamic binary translator used to run x86 and x86-64 Windows code on ARM64. Not bundled: no ARM64 Android build with a verified digest is recorded in this repository, and conventional box64 is a standalone ELF executable that Android will not execute from app storage.",
+      "limitations": [
+        "Standalone box64 ELF binaries cannot be executed from app-writable storage on modern Android.",
+        "An integration must embed the translator in-process or package it inside the APK native library directory.",
+        "No benchmark numbers are published here until such an integration exists."
+      ]
+    },
+    {
+      "id": "dxvk-arm64",
+      "displayName": "DXVK (Direct3D 9/10/11 to Vulkan)",
+      "kind": "GRAPHICS_TRANSLATION",
+      "version": "0.0.0-unbundled",
+      "architecture": "arm64-v8a",
+      "license": "Zlib",
+      "homepage": "https://github.com/doitsujin/dxvk",
+      "sourceUrl": "https://github.com/doitsujin/dxvk",
+      "downloadUrl": null,
+      "archiveSha256": null,
+      "archiveSizeBytes": 0,
+      "requiresComponents": ["wine-wow64-arm64"],
+      "files": [],
+      "description": "Translates Direct3D 8/9/10/11 calls into Vulkan. DXVK is a set of Windows PE DLLs (d3d9.dll, d3d11.dll, dxgi.dll) that must be placed inside the Wine prefix, so it cannot be installed before a Wine prefix exists.",
+      "limitations": [
+        "Requires a working Wine prefix; installation is therefore blocked until Wine is present.",
+        "DXVK is Zlib licensed, so bundling a build is possible, but only with a recorded digest that this repository does not have."
+      ]
+    },
+    {
+      "id": "turnip-adreno",
+      "displayName": "Mesa Turnip Vulkan driver (Adreno, optional)",
+      "kind": "VULKAN_DRIVER",
+      "version": "0.0.0-unbundled",
+      "architecture": "arm64-v8a",
+      "license": "MIT",
+      "homepage": "https://gitlab.freedesktop.org/mesa/mesa",
+      "sourceUrl": "https://gitlab.freedesktop.org/mesa/mesa",
+      "downloadUrl": null,
+      "archiveSha256": null,
+      "archiveSizeBytes": 0,
+      "requiresComponents": [],
+      "files": [],
+      "description": "Alternative userspace Vulkan driver for Adreno GPUs. The OEM driver is the baseline; Turnip is only worth considering when it fixes a specific defect, and it cannot be installed as a system driver without a supported mechanism.",
+      "limitations": [
+        "Replacing a system Vulkan driver on a production Android device is not supported without root or a vendor mechanism.",
+        "Turnip is not universally faster than the OEM driver; no benchmark is claimed here.",
+        "It must never be offered on non-Adreno hardware."
+      ]
+    }
+  ]
+}
