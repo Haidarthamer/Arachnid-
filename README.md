@@ -34,6 +34,29 @@ what is and is not working.
 | DXVK / D3D9 translation | **Not present** | — |
 | Audio and controller runtime path | **Not present** (settings stored, no backend consumes them) | — |
 
+## Download
+
+A debug-signed APK is attached to
+[release `v0.1.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.1.0):
+
+| Item | Value |
+| --- | --- |
+| File | `app-debug.apk`, 58,625,929 bytes |
+| SHA-256 | `6ace98d65c0be477d37c9742602cfd690236c9d1b3727eba7fc2a464202948a5` |
+| Built from | commit `8f72c0d` by workflow run `47423840649` |
+| ABIs | `arm64-v8a` only; every `PT_LOAD` segment is 16 KB-page aligned |
+| Tests that gated the upload | 58 native host tests, 40 JVM/Android unit tests |
+
+Install it with `adb install app-debug.apk`, or copy it to the phone and allow
+installation from unknown sources. It is signed with the Android debug key, so it
+is suitable for testing only. `docs/BUILD_REPORT.md` records exactly what CI ran
+and what it verified.
+
+**What the APK will and will not do:** it installs, it probes your device, GPU and
+Vulkan driver, it inspects Windows executables you import, and it manages runtime
+components. It will *not* start a Windows game, because no translation stack is
+bundled. The Amazing Spider-Man (2012) remains unverified.
+
 ## Build
 
 The build runs on Linux or macOS with JDK 17, the Android SDK (platform 36,
@@ -49,8 +72,11 @@ gradle :core:test :app:testDebugUnitTest :app:assembleDebug
 bash scripts/verify_apk.sh app/build/outputs/apk/debug/app-debug.apk
 ```
 
-CI (`.github/workflows/build.yml`) runs the same steps and uploads
-`arachnid-debug-apk`. The APK is debug-signed; no release key is committed.
+CI (`.github/workflows/build.yml`) runs the same steps, uploads
+`arachnid-debug-apk`, and on a tag or a manual dispatch with `publish_tag` it
+attaches the verified APK to a GitHub release. The APK is debug-signed; no
+release key is committed. [`docs/BUILD_REPORT.md`](docs/BUILD_REPORT.md) holds
+the measured results of the run that produced the published APK.
 
 ## Design rules this repository follows
 
@@ -77,6 +103,7 @@ CI (`.github/workflows/build.yml`) runs the same steps and uploads
 * [CPU translation](docs/CPU_TRANSLATION.md)
 * [Game compatibility](docs/GAME_COMPATIBILITY.md)
 * [Testing](docs/TESTING.md)
+* [Build report](docs/BUILD_REPORT.md)
 * [Known limitations](docs/KNOWN_LIMITATIONS.md)
 * [Third-party licences](THIRD-PARTY-LICENSES.md)
 * [Changelog](CHANGELOG.md)

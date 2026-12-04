@@ -8,6 +8,14 @@ the project is pre-1.0, so the platform contract is still moving.
 First honest foundation release. Game execution is **not** available in this
 build; see `docs/KNOWN_LIMITATIONS.md`.
 
+### Built
+
+First artifact: debug APK `app-debug.apk` (58,625,929 bytes, SHA-256
+`6ace98d6…4202948a5`) attached to release `v0.1.0`, produced by workflow run
+`47423840649` from commit `8f72c0d`. Native host tests 58/58, JVM and Android
+unit tests 40/40, APK structure verified before upload. See
+[docs/BUILD_REPORT.md](docs/BUILD_REPORT.md).
+
 ### Added
 
 * Native C++20 core (`native/`) with a portable, host-testable library:
