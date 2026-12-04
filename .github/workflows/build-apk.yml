@@ -57,8 +57,13 @@ jobs:
             find extracted -maxdepth 5 -type f | sort | head -200
             exit 1
           fi
+          if [[ ! -f "$PROJECT_DIR/tests/host/test_process.c" || ! -f "$PROJECT_DIR/app/src/main/cpp/arachnid_process.c" ]]; then
+            echo "The repository ZIP is not the latest Phase 1 source archive."
+            echo "Replace PROJECT_ARACHNID_FIXED.zip with the current export whose top-level folder is arachnid/."
+            exit 1
+          fi
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Detected project root: $PROJECT_DIR"
+          echo "Detected current Phase 1 project root: $PROJECT_DIR"
 
       - name: Run native host tests
         working-directory: ${{ steps.project.outputs.project_dir }}
