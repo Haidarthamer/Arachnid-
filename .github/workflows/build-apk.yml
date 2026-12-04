@@ -6,6 +6,7 @@ on:
     paths:
       - 'PROJECT_ARACHNID_FIXED.zip'
       - '.github/workflows/build-apk.yml'
+      - 'ci-trigger.txt'
 
 permissions:
   contents: read
