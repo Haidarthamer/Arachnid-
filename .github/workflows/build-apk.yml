@@ -39,7 +39,6 @@ jobs:
             "build-tools;35.0.0" \
             "ndk;29.0.14206865" \
             "cmake;3.22.1"
-          yes | sdkmanager --licenses >/dev/null
 
       - name: Verify and extract project archive
         id: project
