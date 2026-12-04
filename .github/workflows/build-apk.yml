@@ -1,16 +1,20 @@
 name: Build PROJECT ARACHNID Android APK
 
-# Keep SDK setup on supported packages; do not request the removed legacy "tools" package.
 on:
   workflow_dispatch:
   push:
     paths:
       - 'PROJECT_ARACHNID_FIXED.zip'
       - '.github/workflows/build-apk.yml'
+      - 'ci-trigger.txt'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,30 +30,99 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android NDK and CMake
-        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
-
-      - name: Extract project archive
+      - name: Install pinned Android SDK, NDK and CMake
+        shell: bash
         run: |
-          test -f PROJECT_ARACHNID_FIXED.zip || {
-            echo "Missing PROJECT_ARACHNID_FIXED.zip. Upload the fixed project ZIP to the repository root."
+          set -euo pipefail
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+
+      - name: Verify and extract project archive
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s PROJECT_ARACHNID_FIXED.zip || {
+            echo "Missing PROJECT_ARACHNID_FIXED.zip in repository root."
             exit 1
           }
+          mkdir -p extracted
           unzip -q PROJECT_ARACHNID_FIXED.zip -d extracted
+          PROJECT_DIR="$(find extracted -maxdepth 5 -type f -name settings.gradle.kts -print -quit | xargs -r dirname)"
+          if [[ -z "$PROJECT_DIR" || ! -f "$PROJECT_DIR/app/build.gradle.kts" ]]; then
+            echo "Could not locate an Android project root containing settings.gradle.kts and app/build.gradle.kts."
+            find extracted -maxdepth 5 -type f | sort | head -200
+            exit 1
+          fi
+          if [[ ! -f "$PROJECT_DIR/tests/host/test_process.c" || ! -f "$PROJECT_DIR/app/src/main/cpp/arachnid_process.c" ]]; then
+            echo "The repository ZIP is not the latest Phase 1 source archive."
+            echo "Replace PROJECT_ARACHNID_FIXED.zip with the current export whose top-level folder is arachnid/."
+            exit 1
+          fi
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Detected current Phase 1 project root: $PROJECT_DIR"
+
+      - name: Run native host tests
+        working-directory: ${{ steps.project.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gcc -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -O2 \
+            tests/host/test_process.c \
+            app/src/main/cpp/arachnid_process.c \
+            -o /tmp/arachnid-host-tests
+          /tmp/arachnid-host-tests
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '8.9'
 
-      - name: Build debug APK
-        working-directory: extracted/arachnid-proto
-        run: gradle --no-daemon assembleDebug
+      - name: Run unit tests and build debug APK
+        working-directory: ${{ steps.project.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          gradle --no-daemon --stacktrace test assembleDebug
 
-      - name: Upload APK
+      - name: Validate packaged native ELF load alignment
+        working-directory: ${{ steps.project.outputs.project_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          LLVM_READelf="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -x "$LLVM_READelf"
+          mkdir -p /tmp/arachnid-apk
+          unzip -q "$APK" -d /tmp/arachnid-apk
+          mapfile -t LIBS < <(find /tmp/arachnid-apk/lib -type f -name '*.so' 2>/dev/null | sort)
+          if [[ ${#LIBS[@]} -eq 0 ]]; then
+            echo "No native libraries found in APK; verify expected native packaging."
+            exit 1
+          fi
+          for lib in "${LIBS[@]}"; do
+            echo "Checking $lib"
+            while read -r align; do
+              hex="${align#0x}"
+              value=$((16#$hex))
+              if (( value < 16384 )); then
+                echo "FAIL: PT_LOAD alignment $align is below 0x4000 in $lib"
+                exit 1
+              fi
+              echo "PASS: PT_LOAD alignment $align"
+            done < <("$LLVM_READelf" -lW "$lib" | awk '$1 == "LOAD" {print $NF}')
+          done
+          cp "$APK" /tmp/arachnid-debug.apk
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: PROJECT-ARACHNID-debug-apk
-          path: extracted/arachnid-proto/app/build/outputs/apk/debug/*.apk
+          path: /tmp/arachnid-debug.apk
           if-no-files-found: error
           retention-days: 14
