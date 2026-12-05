@@ -159,7 +159,21 @@ jobs:
             exit 0
           fi
           git commit -m "chore(runtime): record arm64 build and execution evidence [skip ci]"
-          git push origin "HEAD:${{ github.ref_name }}"
+
+          # Someone may have pushed to the branch while the build ran. Rebase onto
+          # the current tip and retry; if it still cannot land, the artifact
+          # upload is the fallback and this step must not redden the build.
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash -q origin "${{ github.ref_name }}" \
+               && git push -q origin "HEAD:${{ github.ref_name }}"; then
+              echo "evidence committed on attempt ${attempt}"
+              exit 0
+            fi
+            echo "push attempt ${attempt} failed; retrying"
+            sleep 5
+          done
+          echo "::warning::Could not push the evidence commit; it is in the run artifact instead."
+          exit 0
 
       - name: Upload build evidence
         if: always()
