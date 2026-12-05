@@ -4,6 +4,17 @@ This file records what actually happened in continuous integration. Every number
 below was read back from GitHub Actions for this repository; nothing is
 estimated, and no step is claimed that did not run.
 
+## Verification log
+
+| Date | Commit | Runs | Result |
+| --- | --- | --- | --- |
+| 2026-12-05 | `b506aa0` | `47514008081` (push), `47514014880` (PR) | Native host tests **success** (72 tests, all passing locally), Build debug APK **success** |
+
+CI job logs and artifacts could not be downloaded from this environment
+(`results-receiver` / blob storage answer `EOF`), so the JVM test count for this
+commit is not quoted here; the two jobs above are green, which is what the
+workflow records.
+
 ## Releases
 
 | Release | APK size | SHA-256 | Built from | Tests |

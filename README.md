@@ -26,7 +26,8 @@ legally obtained copy; nothing is downloaded or redistributed.
 | Question | Answer today |
 | --- | --- |
 | Detects and validates a game folder | Yes — six-stage evidence ladder, `docs/COMPATIBILITY_MATRIX.md` |
-| Runs the game | **No.** Wine, x86 translation and DXVK are unbundled; the planner blocks |
+| Runs the game | **No.** Wine, x86 translation and DXVK are missing; the planner blocks |
+| Can download any runtime component | One of five — DXVK 3.2. See [`docs/COMPONENT_CATALOG.md`](docs/COMPONENT_CATALOG.md) |
 | Compatibility status | `NOT_TESTED` — it has never been executed by Arachnid |
 
 Read [`docs/TECHNICAL_AUDIT.md`](docs/TECHNICAL_AUDIT.md) for the evidence-based
@@ -37,7 +38,7 @@ first.
 
 | Area | Status | Where |
 | --- | --- | --- |
-| Native C++20 core (PE, ZIP, SHA-256, JSON, processes) | Implemented, 58 host tests passing | `native/`, `scripts/build_host_tests.sh` |
+| Native C++20 core (PE, ELF, ZIP, tar.gz, SHA-256, JSON, processes) | Implemented, 72 host tests passing | `native/`, `scripts/build_host_tests.sh` |
 | Windows PE32/PE32+ inspection | Implemented (headers, sections, RVA map, imports, exports, checksum, entropy) | `native/src/pe/pe_image.cpp` |
 | Safe archive extraction | Implemented (traversal, symlink, bomb, overwrite protection) | `native/src/archive/` |
 | Device, CPU, memory, thermal, storage detection | Implemented | `native/src/device/` |
