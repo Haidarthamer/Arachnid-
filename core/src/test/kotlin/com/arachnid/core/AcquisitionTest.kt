@@ -152,7 +152,7 @@ class AcquisitionTest {
         )
         val decision = AcquisitionPolicy.decide(unmeasured)
         assertTrue(decision is DownloadDecision.Refused)
-        assertTrue((decision as DownloadDecision.Refused).reason.contains("never been measured"))
+        assertTrue((decision as DownloadDecision.Refused).reason.contains("No digest has ever been measured"))
     }
 
     @Test
