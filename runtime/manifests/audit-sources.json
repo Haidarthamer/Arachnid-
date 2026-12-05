@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "note": "Artifacts the acquisition audit downloads. Digests in this file are expectations published upstream; the audit records what it actually downloaded. Keep this list to open-source runtime components only: no game files, no Steam content, no third-party packaged APKs.",
+  "artifacts": [
+    {
+      "componentId": "dxvk-arm64",
+      "kind": "RELEASE_BINARY",
+      "project": "doitsujin/dxvk",
+      "releaseTag": "v3.2",
+      "releaseCommit": "1011dd97474a1c8c2608f3466429e4df45b36b7c",
+      "url": "https://github.com/doitsujin/dxvk/releases/download/v3.2/dxvk-3.2.tar.gz",
+      "expectedSha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
+      "expectedBytes": 18662088,
+      "license": "Zlib",
+      "licenseFile": "LICENSE",
+      "androidArm64": "Contains 32-bit x86 Windows DLLs for the guest; the ARM64 side is supplied by the Vulkan driver."
+    },
+    {
+      "componentId": "box64-arm64",
+      "kind": "SOURCE_ARCHIVE",
+      "project": "ptitSeb/box64",
+      "releaseTag": "v0.4.4",
+      "releaseCommit": "2f130fab1d6e1a4ee8a71dc60cfdfcc839ad192a",
+      "url": "https://codeload.github.com/ptitSeb/box64/tar.gz/refs/tags/v0.4.4",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "androidArm64": "Buildable for arm64 with the NDK; the release assets are x86 guest libraries only."
+    },
+    {
+      "componentId": "fex-arm64",
+      "kind": "SOURCE_ARCHIVE",
+      "project": "FEX-Emu/FEX",
+      "releaseTag": "FEX-2612",
+      "releaseCommit": "de8cb3e14de75c286e19c08d38417b0801b3de2c",
+      "url": "https://codeload.github.com/FEX-Emu/FEX/tar.gz/refs/tags/FEX-2612",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "androidArm64": "Targets Linux user space, not Android bionic; no release assets are published."
+    },
+    {
+      "componentId": "wine-wow64-arm64",
+      "kind": "SOURCE_ARCHIVE",
+      "project": "wine-mirror/wine",
+      "releaseTag": "wine-10.0",
+      "releaseCommit": "2e9cb99369e5ead9d7fe9836dcd43c05e42890bc",
+      "url": "https://codeload.github.com/wine-mirror/wine/tar.gz/refs/tags/wine-10.0",
+      "license": "LGPL-2.1-or-later",
+      "licenseFile": "LICENSE",
+      "androidArm64": "No official Android build exists; an in-process port would be required."
+    }
+  ]
+}
