@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T11:41:55Z",
+  "generatedAt": "2026-12-05T11:46:23Z",
   "generatedBy": "scripts/audit_components.py in GitHub Actions",
   "note": "Digests below were computed from bytes this project actually downloaded. They are not invented and not copied from a release page.",
   "artifacts": [
@@ -15,7 +15,20 @@
       "status": "MATCHED_PUBLISHED_DIGEST",
       "bytes": 18662088,
       "sha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
+      "entryCount": 13,
       "licenceFiles": [],
+      "notableMembers": [
+        "dxvk-3.2/x32/d3d9.dll",
+        "dxvk-3.2/x32/d3d11.dll",
+        "dxvk-3.2/x32/d3d8.dll",
+        "dxvk-3.2/x32/d3d10core.dll",
+        "dxvk-3.2/x32/dxgi.dll",
+        "dxvk-3.2/x64/d3d9.dll",
+        "dxvk-3.2/x64/d3d11.dll",
+        "dxvk-3.2/x64/d3d8.dll",
+        "dxvk-3.2/x64/d3d10core.dll",
+        "dxvk-3.2/x64/dxgi.dll"
+      ],
       "expectedSha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692"
     },
     {
@@ -29,7 +42,11 @@
       "status": "DOWNLOADED",
       "bytes": 19670099,
       "sha256": "99c6de4f509e46ab1de15df740d0e0ea338a7790efa3f67510dfbb975cc24029",
+      "entryCount": 2648,
       "licenceFiles": [
+        "box64-0.4.4/LICENSE"
+      ],
+      "notableMembers": [
         "box64-0.4.4/LICENSE"
       ],
       "licenceHeader": "MIT License  Copyright (c) 2020 ptitSeb"
@@ -45,7 +62,14 @@
       "status": "DOWNLOADED",
       "bytes": 2953373,
       "sha256": "27f30e979ec2947300f953e9f33aedeebc443037b52798f3973b2365579c1404",
+      "entryCount": 3903,
       "licenceFiles": [
+        "FEX-FEX-2612/External/cephes/LICENSE",
+        "FEX-FEX-2612/External/tiny-json/LICENSE",
+        "FEX-FEX-2612/FEXCore/LICENSE",
+        "FEX-FEX-2612/LICENSE"
+      ],
+      "notableMembers": [
         "FEX-FEX-2612/External/cephes/LICENSE",
         "FEX-FEX-2612/External/tiny-json/LICENSE",
         "FEX-FEX-2612/FEXCore/LICENSE",
@@ -64,6 +88,7 @@
       "status": "DOWNLOADED",
       "bytes": 51935194,
       "sha256": "b3edf134a5698d55bd210f11c3ae833c943abcece75810f6aa8cbd7a9f293ff7",
+      "entryCount": 11743,
       "licenceFiles": [
         "wine-wine-10.0/LICENSE",
         "wine-wine-10.0/libs/capstone/LICENSE.TXT",
@@ -71,6 +96,20 @@
         "wine-wine-10.0/libs/jpeg/LICENSE",
         "wine-wine-10.0/libs/jxr/LICENSE",
         "wine-wine-10.0/libs/lcms2/COPYING"
+      ],
+      "notableMembers": [
+        "wine-wine-10.0/LICENSE",
+        "wine-wine-10.0/libs/capstone/LICENSE.TXT",
+        "wine-wine-10.0/libs/faudio/LICENSE",
+        "wine-wine-10.0/libs/jpeg/LICENSE",
+        "wine-wine-10.0/libs/jxr/LICENSE",
+        "wine-wine-10.0/libs/lcms2/COPYING",
+        "wine-wine-10.0/libs/ldap/LICENSE",
+        "wine-wine-10.0/libs/mpg123/LICENSE",
+        "wine-wine-10.0/libs/png/LICENSE",
+        "wine-wine-10.0/libs/vkd3d/COPYING",
+        "wine-wine-10.0/libs/xml2/COPYING",
+        "wine-wine-10.0/libs/xslt/COPYING"
       ],
       "licenceHeader": "Copyright (c) 1993-2025 the Wine project authors (see the file AUTHORS for a complete list) "
     }
