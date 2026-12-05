@@ -42,6 +42,15 @@ never measured.
 - The runtime screen shows artifact kind, measured digest, who measured it, the
   audit result and the licence file found inside the archive.
 
+### Released
+
+| Item | Value |
+| --- | --- |
+| File | `app-debug.apk`, 59,037,313 bytes |
+| SHA-256 | `612478f9b6c460510ac916037b74aceac045e55dc4efa02ca0b2525096c3a028` |
+| Built from | commit `0cd5c67`, workflow run `47517777983` |
+| Gating tests | 72 native host tests; 82 JVM unit tests in 8 suites |
+
 ### Not claimed
 
 The game still does not run. DXVK is obtainable and its digest is real; Wine, Box64

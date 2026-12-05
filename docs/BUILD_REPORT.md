@@ -8,6 +8,7 @@ estimated, and no step is claimed that did not run.
 
 | Date | Commit | Runs | Result |
 | --- | --- | --- | --- |
+| 2026-12-05 | `0cd5c67` | `47517277293` (push), `47517280543` (PR), release `47517777983` | Native **72** tests success; JVM **82 tests, 8 suites** success; `verify_apk.sh` pass; `v0.4.0` published (59,037,313 B) |
 | 2026-12-05 | `b506aa0` | `47514008081` (push), `47514014880` (PR) | Native host tests **success** (72 tests, all passing locally), Build debug APK **success** |
 
 CI job logs and artifacts could not be downloaded from this environment

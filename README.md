@@ -58,10 +58,20 @@ first.
 ## Download
 
 A debug-signed APK is attached to
-[release `v0.2.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.2.0)
-(adds the game-specific validation layer) and to the earlier
-[`v0.1.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.1.0)
-(platform foundation only).
+[release `v0.4.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.4.0)
+(measured component acquisition) and to the earlier
+[`v0.3.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.3.0),
+[`v0.2.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.2.0) and
+[`v0.1.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.1.0).
+
+### v0.4.0
+
+| Item | Value |
+| --- | --- |
+| File | `app-debug.apk`, 59,037,313 bytes |
+| SHA-256 | `612478f9b6c460510ac916037b74aceac045e55dc4efa02ca0b2525096c3a028` |
+| Built from | commit `0cd5c67` by workflow run `47517777983` |
+| Tests that gated the upload | 72 native host tests, 82 JVM/Android unit tests (8 suites) |
 
 ### v0.2.0
 
