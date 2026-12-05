@@ -39,6 +39,8 @@ object ImportService {
     private const val MAX_SCAN_DEPTH = 4
     private const val MAX_SCAN_FILES = 4000
     private const val MAX_CANDIDATES = 200
+    const val MAX_INVENTORY_DEPTH = 6
+    const val MAX_INVENTORY_ENTRIES = 20000
 
     fun displayName(context: Context, uri: Uri): String {
         if (uri.scheme == "file") return File(uri.path ?: "").name
@@ -147,4 +149,62 @@ object ImportService {
         walk(root, 0)
         return ScanOutcome(executables, skipped, visited)
     }
+}
+
+/** One file in a user-selected tree, relative to the selected root. */
+data class InventoryEntry(
+    val relativePath: String,
+    val sizeBytes: Long,
+    val uri: String,
+)
+
+data class InventoryOutcome(
+    val entries: List<InventoryEntry>,
+    val truncated: Boolean,
+    val notes: List<String>,
+)
+
+/**
+ * Builds a file inventory of a selected tree for installation validation.
+ *
+ * This walks deeper than [scanTree] because a Windows installation keeps its
+ * libraries and video next to the executable, and reports rather than hides the
+ * limits it hits: a truncated inventory is a stated fact, never a silent one.
+ */
+fun inventoryOf(context: Context, treeUri: Uri): InventoryOutcome {
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: return InventoryOutcome(emptyList(), false, listOf("The selected directory could not be opened."))
+    val entries = mutableListOf<InventoryEntry>()
+    val notes = mutableListOf<String>()
+    var visited = 0
+    var truncated = false
+
+    fun walk(directory: DocumentFile, prefix: String, depth: Int) {
+        if (truncated) return
+        if (depth > ImportService.MAX_INVENTORY_DEPTH) {
+            truncated = true
+            notes += "Inventory stopped at ${ImportService.MAX_INVENTORY_DEPTH} directory levels."
+            return
+        }
+        val children = runCatching { directory.listFiles() }.getOrNull() ?: return
+        for (child in children) {
+            if (entries.size >= ImportService.MAX_INVENTORY_ENTRIES) {
+                truncated = true
+                notes += "Inventory stopped after ${ImportService.MAX_INVENTORY_ENTRIES} files."
+                return
+            }
+            visited++
+            val name = child.name ?: continue
+            val path = if (prefix.isEmpty()) name else "$prefix/$name"
+            if (child.isDirectory) {
+                walk(child, path, depth + 1)
+            } else {
+                entries += InventoryEntry(path, child.length(), child.uri.toString())
+            }
+        }
+    }
+
+    walk(root, "", 0)
+    notes += "Inventoried ${entries.size} file(s) after visiting $visited entries."
+    return InventoryOutcome(entries, truncated, notes)
 }

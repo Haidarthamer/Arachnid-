@@ -9,6 +9,13 @@ import com.arachnid.core.CompatibilityStatus
 import com.arachnid.core.ComponentFile
 import com.arachnid.core.Digest
 import com.arachnid.core.ExecCapability
+import com.arachnid.core.ExecutableFacts
+import com.arachnid.core.GameDefinition
+import com.arachnid.core.GameInstallValidator
+import com.arachnid.core.InstallInventory
+import com.arachnid.core.InstallationReport
+import com.arachnid.core.InventoryFile
+import com.arachnid.core.RuntimeReadiness
 import com.arachnid.core.GameEntry
 import com.arachnid.core.GameProfile
 import com.arachnid.core.InstallAction
@@ -36,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -121,7 +129,9 @@ class ArachnidController(private val application: Application) {
             logs.error("Native", "libarachnid_native.so failed to load: ${NativeBridge.loadFailure}")
         }
         loadCatalog()
+        loadGameDefinition()
         scope.launch { refreshDiagnostics() }
+        restoreValidationAnchor()
     }
 
     // ------------------------------------------------------------------ catalogue
@@ -702,7 +712,141 @@ class ArachnidController(private val application: Application) {
         logs.info("Compatibility", record)
     }
 
+    // ---- game-specific installation validation ---------------------------
+
+    private val validationStore = JsonStore(File(stateDir, "game-validation.json"))
+
+    private val _definition = MutableStateFlow<GameDefinition?>(null)
+
+    /** The bundled description of the supported title, or null if unavailable. */
+    val gameDefinition: StateFlow<GameDefinition?> = _definition.asStateFlow()
+
+    private val _definitionProblems = MutableStateFlow<List<String>>(emptyList())
+    val definitionProblems: StateFlow<List<String>> = _definitionProblems.asStateFlow()
+
+    private val _installation = MutableStateFlow<InstallationReport?>(null)
+    val installation: StateFlow<InstallationReport?> = _installation.asStateFlow()
+
+    private val _validating = MutableStateFlow(false)
+    val validating: StateFlow<Boolean> = _validating.asStateFlow()
+
+    private val _validationNotes = MutableStateFlow<List<String>>(emptyList())
+    val validationNotes: StateFlow<List<String>> = _validationNotes.asStateFlow()
+
+    private fun loadGameDefinition() {
+        val assetName = GAME_DEFINITION_ASSET
+        val text = runCatching { application.assets.open(assetName).bufferedReader().use { it.readText() } }.getOrNull()
+        if (text == null) {
+            _definitionProblems.value = listOf(
+                "The bundled game definition (assets/$assetName) is missing from this build, so installation " +
+                    "validation cannot run.",
+            )
+            logs.error("Validation", "game definition asset $assetName not found")
+            return
+        }
+        runCatching { ArachnidJson.decodeFromString(GameDefinition.serializer(), text) }
+            .onSuccess { definition ->
+                _definition.value = definition
+                _definitionProblems.value = emptyList()
+                logs.info("Validation", "loaded game definition ${definition.gameId} (${definition.title})")
+            }
+            .onFailure { error ->
+                _definitionProblems.value = listOf("The bundled game definition could not be parsed: ${error.message}")
+                logs.error("Validation", "game definition parse failed: ${error.message}")
+            }
+    }
+
+    /**
+     * Validates a user-selected folder against the supported title.
+     *
+     * Everything here comes from the files on disk and the native PE inspector.
+     * A folder that is missing files, has the wrong architecture, or lacks the
+     * runtime components is reported as such and never promoted.
+     */
+    fun validateInstallation(treeUri: Uri) {
+        val definition = _definition.value
+        if (definition == null) {
+            _definitionProblems.value = _definitionProblems.value.ifEmpty {
+                listOf("The bundled game definition is unavailable, so validation cannot run.")
+            }
+            return
+        }
+        _validating.value = true
+        scope.launch {
+            val report = withContext(Dispatchers.IO) { buildInstallationReport(definition, treeUri) }
+            _installation.value = report
+            _validating.value = false
+            validationStore.write(ValidationAnchor.serializer(), ValidationAnchor(treeUri.toString(), System.currentTimeMillis()))
+            logs.info(
+                "Validation",
+                "installation scan finished: stage=${report.stage.label} files=${report.scannedFiles} " +
+                    "missing=${report.requiredMissing.size} blocking=${report.blocking.size}",
+            )
+        }
+    }
+
+    fun forgetInstallation() {
+        _installation.value = null
+        _validationNotes.value = emptyList()
+        validationStore.write(ValidationAnchor.serializer(), ValidationAnchor())
+        logs.info("Validation", "installation report cleared")
+    }
+
+    private fun restoreValidationAnchor() {
+        val anchor = validationStore.read(ValidationAnchor.serializer(), ValidationAnchor())
+        if (anchor.treeUri.isBlank()) return
+        runCatching { validateInstallation(Uri.parse(anchor.treeUri)) }
+            .onFailure { logs.warn("Validation", "stored game folder could not be re-validated: ${it.message}") }
+    }
+
+    private fun buildInstallationReport(definition: GameDefinition, treeUri: Uri): InstallationReport {
+        val outcome = inventoryOf(application, treeUri)
+        _validationNotes.value = outcome.notes
+        val inventory = InstallInventory(outcome.entries.map { InventoryFile(it.relativePath, it.sizeBytes) })
+
+        val mainName = GameInstallValidator.fileNameOf(definition.mainExecutable)
+        val mainEntry = outcome.entries
+            .filter { GameInstallValidator.fileNameOf(it.relativePath) == mainName }
+            .minByOrNull { it.relativePath.count { character -> character == '/' } }
+
+        var facts: ExecutableFacts? = null
+        if (mainEntry != null) {
+            val mainUri = Uri.parse(mainEntry.uri)
+            val (inspection, failure) = ImportService.inspect(application, mainUri)
+            if (inspection != null) {
+                facts = ExecutableFacts(
+                    relativePath = mainEntry.relativePath,
+                    architecture = inspection.architecture,
+                    imports = inspection.importedLibraries.map { it.module },
+                    subsystemName = inspection.subsystemName,
+                    sha256 = ImportService.hash(application, mainUri, mainEntry.sizeBytes),
+                )
+            } else {
+                logs.warn("Validation", "main executable could not be inspected: $failure")
+            }
+        }
+
+        val runtime = definition.runtimeComponents.map { id ->
+            val installed = _installed.value.firstOrNull { it.id == id }
+            RuntimeReadiness(
+                componentId = id,
+                verified = installed?.integrity == IntegrityState.VERIFIED,
+                detail = installed?.detail?.ifBlank { installed.integrity.name } ?: "not installed",
+            )
+        }
+
+        return GameInstallValidator.validate(definition, inventory, facts, runtime)
+    }
+
     companion object {
         private const val MAX_PACKAGE_BYTES = 4L * 1024 * 1024 * 1024
+        const val GAME_DEFINITION_ASSET = "the-amazing-spider-man-2012.json"
     }
 }
+
+/** Remembers which folder the user last asked to validate. */
+@Serializable
+data class ValidationAnchor(
+    val treeUri: String = "",
+    val validatedAtEpochMillis: Long = 0,
+)

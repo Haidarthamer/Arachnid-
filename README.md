@@ -16,6 +16,23 @@ what is and is not working.
 > Windows compatibility layer are installed, so the launch planner blocks the
 > attempt and records why.
 
+## Status of the target title
+
+Arachnid is being developed as a compatibility runtime for **The Amazing
+Spider-Man (2012)** (Beenox / Activision, Goliath Engine, 32-bit x86, Direct3D
+9.0c, Wwise audio, Criware cutscenes, Steam DRM). The user supplies their own
+legally obtained copy; nothing is downloaded or redistributed.
+
+| Question | Answer today |
+| --- | --- |
+| Detects and validates a game folder | Yes — six-stage evidence ladder, `docs/COMPATIBILITY_MATRIX.md` |
+| Runs the game | **No.** Wine, x86 translation and DXVK are unbundled; the planner blocks |
+| Compatibility status | `NOT_TESTED` — it has never been executed by Arachnid |
+
+Read [`docs/TECHNICAL_AUDIT.md`](docs/TECHNICAL_AUDIT.md) for the evidence-based
+investigation and [`docs/RISKS.md`](docs/RISKS.md) for what is likely to break
+first.
+
 ## What works today
 
 | Area | Status | Where |
@@ -28,6 +45,7 @@ what is and is not working.
 | Native process management | Implemented, including Android W^X probing | `native/src/process/` |
 | Runtime manifest + integrity verification | Implemented, manifest-driven, refuses unverifiable packages | `runtime/manifests/`, `core/`, `native/src/runtime/` |
 | Game library, PE metadata, per-game profiles | Implemented | `app/` |
+| Game-specific installation validation (Spider-Man 2012) | Implemented, 16 JVM tests | `core/.../GameInstall.kt`, `runtime/games/` |
 | Compose UI (Home, Library, Details, Runtime, Settings, Diagnostics, About) | Implemented | `app/src/main/java/com/arachnid/runtime/ui/` |
 | Wine / WoW64 integration | **Not present** | — |
 | x86/x86-64 CPU translation | **Not present** | — |
@@ -93,6 +111,9 @@ the measured results of the run that produced the published APK.
 
 ## Documentation
 
+* [Technical audit](docs/TECHNICAL_AUDIT.md)
+* [Compatibility matrix](docs/COMPATIBILITY_MATRIX.md)
+* [Risks](docs/RISKS.md)
 * [Architecture](docs/ARCHITECTURE.md)
 * [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md)
 * [Reference projects](docs/REFERENCE_PROJECTS.md)

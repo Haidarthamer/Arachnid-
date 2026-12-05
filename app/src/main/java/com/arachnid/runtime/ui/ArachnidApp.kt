@@ -34,6 +34,7 @@ import com.arachnid.runtime.ui.screens.GameDetailsScreen
 import com.arachnid.runtime.ui.screens.HomeScreen
 import com.arachnid.runtime.ui.screens.LibraryScreen
 import com.arachnid.runtime.ui.screens.RuntimeScreen
+import com.arachnid.runtime.ui.screens.ValidationScreen
 import com.arachnid.runtime.ui.screens.SettingsScreen
 import com.arachnid.runtime.ui.theme.ArachnidBackground
 import com.arachnid.runtime.ui.theme.ArachnidSurface
@@ -65,6 +66,10 @@ sealed interface Destination {
 
     data object About : Destination {
         override val title = "About"
+    }
+
+    data object Validation : Destination {
+        override val title = "Installation validation"
     }
 
     data class GameDetails(val gameId: String) : Destination {
@@ -168,7 +173,10 @@ fun ArachnidApp(controller: ArachnidController) {
                 Destination.Library -> LibraryScreen(
                     controller = controller,
                     onOpenGame = { navigate(Destination.GameDetails(it)) },
+                    onValidateInstallation = { navigate(Destination.Validation) },
                 )
+
+                Destination.Validation -> ValidationScreen(controller)
 
                 Destination.Runtime -> RuntimeScreen(controller)
                 Destination.Settings -> SettingsScreen(controller = controller, onOpenAbout = { navigate(Destination.About) })
@@ -193,5 +201,6 @@ private fun currentTitle(destination: Destination): String = when (destination) 
     Destination.Settings -> "Settings"
     Destination.Diagnostics -> "Diagnostics"
     Destination.About -> "About"
+    Destination.Validation -> "Installation validation"
     is Destination.GameDetails -> "Game"
 }

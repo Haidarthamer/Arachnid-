@@ -100,3 +100,91 @@ user taps Launch
 Because no component in the bundled manifest can be installed, the plan stops at
 "CPU translation" and the attempt is recorded as `BLOCKED`. The UI shows the
 reason, and the game stays `NOT_TESTED`/`INCOMPATIBLE` — never "playable".
+
+---
+
+# Part 2 — Game-specific layer (phase 1 extension)
+
+`v0.1.0` described a platform. This project has exactly one primary target:
+**The Amazing Spider-Man (2012)**. The platform is therefore not generalised
+further; it is narrowed through a game-specific layer that sits on top of the
+existing modules without changing them.
+
+## Layering
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│ Compose UI                                                    │
+│   Library · Game Details · Validation · Runtime · Diagnostics │
+├───────────────────────────────────────────────────────────────┤
+│ ArachnidController (single owner of state)                    │
+│   inventory → validator → report (StateFlow)                  │
+├───────────────────────────┬───────────────────────────────────┤
+│ :core (pure Kotlin)       │ native (C++20 via JNI)            │
+│   GameDefinition          │   PE inspection                   │
+│   GameInstallValidator    │   process manager                 │
+│   CompatibilityRules      │   Vulkan probe                    │
+│   LaunchPlanner           │   archive extraction, SHA-256     │
+└───────────────────────────┴───────────────────────────────────┘
+            ▲                                  ▲
+            │ runtime/games/*.json             │ user-selected folder (SAF)
+            │ (bundled, evidence-bearing)      │
+```
+
+## The game definition
+
+`runtime/games/the-amazing-spider-man-2012.json` is data, not code. Every
+expectation carries:
+
+* `path` — relative to the folder the user selects;
+* `role` — executable, engine library, video, …
+* `required` — whether a missing file blocks validation;
+* `confirmed` — `true` only when a cited source names the file;
+* `evidence` — the sentence that justifies the row.
+
+This structure exists so that a wrong assumption is visible as
+`confirmed: false` instead of being mistaken for a requirement. The intro-video
+paths, for example, are unconfirmed: the wiki path list is marked *citation
+needed*.
+
+## The validation ladder
+
+`InstallStage` is ordered and strictly evidence-gated:
+
+| Stage | Requires |
+| --- | --- |
+| `NO_FILES` | nothing found, or the main executable is absent |
+| `FILES_DETECTED` | `Game.exe` present (launcher alone does not count) |
+| `INSTALLATION_VALIDATED` | every required file present, PE architecture matches, no blocking finding |
+| `RUNTIME_READY` | all of the above **and** every required runtime component `VERIFIED` |
+| `LAUNCH_ATTEMPTED` | a recorded attempt whose outcome was `EXECUTED` |
+| `BOOTED` | the above plus `frame:` evidence captured from the renderer |
+
+`GameInstallValidator.withAttempt` can only move a report to
+`LAUNCH_ATTEMPTED`/`BOOTED`; it cannot skip a stage, and it appends a warning
+stating that process creation is not a running game.
+
+## What is deliberately *not* in this layer
+
+* No renderer. Profiles exist but no component consumes them, so they are
+  described as settings, not as features.
+* No input backend, no audio backend.
+* No component download. The catalogue remains honest: unbundled, no URL.
+* No claim that the game runs. The status stays `NOT_TESTED`.
+
+## Where the next work attaches
+
+1. `LaunchPlanner` gains an optional `InstallationReport` so a blocked launch
+   explains the game-specific reason first.
+2. The runtime catalogue gains real, hash-verified entries for Wine, Box64/FEX,
+   DXVK and (if needed) Turnip — each with a digest obtained from an actual
+   download, never invented.
+3. The prefix becomes a first-class object: created, versioned, and reported on
+   the Diagnostics screen.
+
+## Invariants this layer preserves
+
+1. Untrusted bytes are parsed natively, never in the Kotlin heap.
+2. The JNI boundary stays JSON; no exceptions cross it.
+3. Nothing is installed without a digest that came from a trusted manifest.
+4. A status only rises with evidence that a machine recorded.

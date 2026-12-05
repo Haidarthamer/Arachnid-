@@ -75,7 +75,7 @@ android {
         getByName("main") {
             // The runtime manifest and the documentation are shipped inside the
             // APK so the Runtime Manager and About screen read real data.
-            assets.srcDirs("$rootDir/runtime/manifests", "$rootDir/docs")
+            assets.srcDirs("$rootDir/runtime/manifests", "$rootDir/runtime/games", "$rootDir/docs")
         }
     }
 

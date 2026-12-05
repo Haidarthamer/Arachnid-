@@ -3,6 +3,30 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [Unreleased]
+
+Game-specific layer (Phase 1 of the Spider-Man 2012 port).
+
+### Added
+
+* `runtime/games/the-amazing-spider-man-2012.json` — evidence-bearing game
+  definition: main executable, launcher, `GameLogic.dll`, `VideoDetection.dll`,
+  intro videos, D3D9 import, Steam DRM, Wwise/Criware middleware, registry keys.
+  Rows are marked `confirmed: false` where the source itself is uncertain.
+* `core/.../GameInstall.kt` — installation validator with a six-stage evidence
+  ladder (`NO_FILES` → `FILES_DETECTED` → `INSTALLATION_VALIDATED` →
+  `RUNTIME_READY` → `LAUNCH_ATTEMPTED` → `BOOTED`). A launch attempt can never
+  reach `BOOTED` without captured `frame:` evidence.
+* Bounded folder inventory (6 levels, 20 000 files, truncation reported).
+* Validation screen: stage ladder, missing/optional files, runtime readiness,
+  graphics imports, DRM and middleware warnings, evidence list.
+* Docs: `TECHNICAL_AUDIT.md`, `COMPATIBILITY_MATRIX.md`, `RISKS.md`, and a second
+  part in `ARCHITECTURE.md`.
+
+### Unchanged
+
+The `v0.1.0` platform, its native core, JNI bridge, tests and release.
+
 ## [0.1.0] — 2026-12-04
 
 First honest foundation release. Game execution is **not** available in this

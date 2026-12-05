@@ -47,6 +47,7 @@ import com.arachnid.runtime.ui.theme.ArachnidTextMuted
 fun LibraryScreen(
     controller: ArachnidController,
     onOpenGame: (String) -> Unit,
+    onValidateInstallation: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val games by controller.games.collectAsStateWithLifecycle()
@@ -97,6 +98,25 @@ fun LibraryScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { singleFilePicker.launch(arrayOf("*/*")) }) { Text("Import executable") }
             OutlinedButton(onClick = { treePicker.launch(null) }) { Text("Scan a folder") }
+        }
+
+        SectionCard(
+            title = "Installation validation",
+            subtitle = "The Amazing Spider-Man (2012) — required files, architecture, runtime",
+        ) {
+            Text(
+                "Point Arachnid at the folder you installed the game into. It inventories the files, checks the " +
+                    "ones the title requires, inspects the executable and reports exactly which stage the " +
+                    "installation has reached.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ArachnidTextMuted,
+            )
+            OutlinedButton(
+                onClick = onValidateInstallation,
+                modifier = Modifier.padding(top = 10.dp),
+            ) {
+                Text("Validate game folder")
+            }
         }
 
         if (status.isNotBlank()) {
