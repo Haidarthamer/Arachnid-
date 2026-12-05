@@ -12,6 +12,14 @@ name: Component acquisition audit
 # codeload hosts.
 
 on:
+  # A push that touches the source list, the script or this workflow re-measures
+  # every artifact. workflow_dispatch is only usable once this file is on the
+  # default branch, so the push trigger is what runs it from a feature branch.
+  push:
+    paths:
+      - 'runtime/manifests/audit-sources.json'
+      - 'scripts/audit_components.py'
+      - '.github/workflows/component-audit.yml'
   workflow_dispatch:
     inputs:
       commit_results:
@@ -44,7 +52,7 @@ jobs:
         run: cat runtime/manifests/component-audit.json
 
       - name: Commit the audit result
-        if: ${{ inputs.commit_results }}
+        if: ${{ github.event_name == 'push' || inputs.commit_results }}
         run: |
           set -euo pipefail
           if git diff --quiet -- runtime/manifests/component-audit.json; then
