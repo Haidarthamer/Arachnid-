@@ -207,6 +207,7 @@ private fun currentTitle(destination: Destination): String = when (destination) 
     Destination.Home -> "Arachnid"
     Destination.Library -> "Game library"
     Destination.Runtime -> "Runtime"
+    Destination.Container -> "Container"
     Destination.Settings -> "Settings"
     Destination.Diagnostics -> "Diagnostics"
     Destination.About -> "About"
