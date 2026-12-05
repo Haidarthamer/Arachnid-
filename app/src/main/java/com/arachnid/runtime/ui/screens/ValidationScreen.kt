@@ -147,7 +147,7 @@ fun ValidationScreen(controller: ArachnidController) {
 
         StageLadder(current)
 
-        SectionCard(title = "Installation", subtitle = "${current.scannedFiles} files · ${formatBytes(current.totalBytes)}") {
+        SectionCard(title = "Installation", subtitle = "${current.scannedFiles} files · ${formatInstallSize(current.totalBytes)}") {
             KeyValueRow("Main executable", current.mainExecutable.ifBlank { "not found" }, mono = true)
             KeyValueRow("Architecture", current.architectureFinding)
             KeyValueRow("Version", current.version.label, tone = if (current.version.identified) Tone.SUCCESS else Tone.NEUTRAL)
@@ -190,7 +190,7 @@ fun ValidationScreen(controller: ArachnidController) {
         if (current.foundFiles.isNotEmpty()) {
             SectionCard(title = "Detected files", subtitle = "${current.foundFiles.size} matched") {
                 current.foundFiles.take(24).forEach { found ->
-                    KeyValueRow(found.path, "${found.role.label} · ${formatBytes(found.sizeBytes)}", mono = true)
+                    KeyValueRow(found.path, "${found.role.label} · ${formatInstallSize(found.sizeBytes)}", mono = true)
                 }
                 if (current.foundFiles.size > 24) {
                     Text(
@@ -304,7 +304,7 @@ private fun StageLadder(report: InstallationReport) {
     }
 }
 
-private fun formatBytes(bytes: Long): String {
+private fun formatInstallSize(bytes: Long): String {
     if (bytes <= 0) return "0 B"
     val units = listOf("B", "KiB", "MiB", "GiB", "TiB")
     var value = bytes.toDouble()
