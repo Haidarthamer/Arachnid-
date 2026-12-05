@@ -178,7 +178,9 @@ def stage_wow64(args) -> dict:
                  "--without-cups", "--without-dbus", "--without-sane", "--disable-tests"],
         "mingw": shutil.which("i686-w64-mingw32-gcc") or "",
     }
-    configure_code = run([str(src / "configure"), "--enable-win64", "--enable-archs=i386",
+    install_prefix = work / "install"
+    configure_code = run([str(src / "configure"), "--prefix=" + str(install_prefix),
+                          "--enable-win64", "--enable-archs=i386",
                           "--without-x", "--without-freetype", "--without-gnutls",
                           "--without-pulse", "--without-oss", "--without-alsa",
                           "--without-cups", "--without-dbus", "--without-sane",
@@ -204,7 +206,16 @@ def stage_wow64(args) -> dict:
     build_code = run(["make", "-j" + str(max(2, os.cpu_count() or 2))], src, log,
                      timeout=5400)
     report["build"] = {"exit": build_code}
-    wine_binary = src / "wine"
+
+    # The build-tree `wine` is a wrapper that expects the uninstalled layout; a
+    # real `make install` is what produces a runnable Wine. Skipping it produced a
+    # first failure (`failed to load ntdll.dll.so error c0000135`) that said
+    # nothing about WoW64.
+    install_code = run(["make", "install"], src, log, timeout=1800)
+    report["install"] = {"exit": install_code, "prefix": str(install_prefix)}
+    wine_binary = install_prefix / "bin" / "wine"
+    if not wine_binary.is_file():
+        wine_binary = src / "wine"
     report["artifacts"] = {}
     if wine_binary.is_file():
         file_out = subprocess.run(["file", "-b", str(wine_binary)], capture_output=True,
@@ -226,6 +237,14 @@ def stage_wow64(args) -> dict:
     report["probe"] = build_probe(log)
     if report["probe"].get("built"):
         report["execution"] = execute_probe(wine_binary, log)
+        if not report["execution"].get("peExecuted"):
+            # Second attempt with loader tracing, so missing DLLs are named
+            # instead of inferred.
+            trace = execute_probe(wine_binary, log, {"WINEDEBUG": "+loaddll,+module"})
+            report["executionTrace"] = {
+                "exitCode": trace.get("exitCode"),
+                "stderr": (trace.get("stderr") or "")[-4000:],
+            }
     report["status"] = "built"
     return report
 
@@ -245,15 +264,42 @@ def stage_cross(args) -> dict:
         report["status"] = "source-unavailable"
         return report
 
+    # Wine's cross build needs tools compiled for the build machine, so those are
+    # built first; the previous run failed with "you must use the --with-wine-tools
+    # option when cross-compiling", which is exactly this step.
+    tools_dir = work / "tools-build"
+    tools_dir.mkdir(parents=True, exist_ok=True)
+    tools_code = run([str(src / "configure"), "--enable-win64", "--without-x",
+                      "--without-freetype", "--without-gnutls", "--without-cups",
+                      "--without-dbus", "--without-sane", "--disable-tests"],
+                     tools_dir, log)
+    tools_build = 1
+    if tools_code == 0:
+        tools_build = run(["make", "-j" + str(max(2, os.cpu_count() or 2)), "tools"], tools_dir, log,
+                          timeout=3600)
+    report["wineTools"] = {"configure": tools_code, "build": tools_build}
+
     build_dir = work / "build-aarch64"
     build_dir.mkdir(parents=True, exist_ok=True)
     code = run([str(src / "configure"), "--host=aarch64-linux-gnu", "--build=x86_64-linux-gnu",
+                "--with-wine-tools=" + str(tools_dir),
                 "--enable-win64", "--without-x", "--without-freetype", "--without-gnutls",
                 "--without-cups", "--without-dbus", "--without-sane", "--disable-tests"],
                build_dir, log)
     report["configure"] = {"exit": code, "host": "aarch64-linux-gnu"}
     report["status"] = "configured" if code == 0 else "configure-failed"
     report["detail"] = tail(log, 6000)
+    if code == 0:
+        build = run(["make", "-j" + str(max(2, os.cpu_count() or 2))], build_dir, log, timeout=5400)
+        report["build"] = {"exit": build}
+        candidates = sorted(build_dir.rglob("wine*"))
+        report["artifacts"] = [
+            {"path": str(p.relative_to(build_dir)), "bytes": p.stat().st_size,
+             "file": subprocess.run(["file", "-b", str(p)], capture_output=True, text=True).stdout.strip()}
+            for p in candidates if p.is_file()
+        ][:6]
+        if candidates:
+            report["status"] = "built"
     return report
 
 
