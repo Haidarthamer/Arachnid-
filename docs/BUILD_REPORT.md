@@ -4,6 +4,13 @@ This file records what actually happened in continuous integration. Every number
 below was read back from GitHub Actions for this repository; nothing is
 estimated, and no step is claimed that did not run.
 
+## Releases
+
+| Release | APK size | SHA-256 | Built from | Tests |
+| --- | --- | --- | --- | --- |
+| `v0.1.0` (platform foundation) | 58,629,685 B | `34f3fd88…920c2d` | `bdac0c2` / run `47427413694` | 58 native, 40 JVM |
+| `v0.2.0` (game-specific layer) | 58,842,454 B | `4e3fe7f6…17b4b5` | `987c591` / run `47512115985` | 58 native, 60 JVM (7 suites) |
+
 ## Summary
 
 | Item | Value |

@@ -29,6 +29,12 @@ remain unbundled and unverified.
   file names, and a Steam-protected title always yields a `Steam authentication`
   step that states Arachnid does not bypass DRM. 5 new JVM tests.
 
+### Released
+
+`v0.2.0` — `app-debug.apk`, 58,842,454 bytes, SHA-256
+`4e3fe7f6…17b4b5`, built from commit `987c591` by run `47512115985`; 58 native
+tests and 60 JVM/Android tests (7 suites) passed before upload.
+
 ### Unchanged
 
 The `v0.1.0` platform, its native core, JNI bridge, tests and release.
