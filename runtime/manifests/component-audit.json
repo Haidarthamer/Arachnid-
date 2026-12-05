@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T11:41:23Z",
+  "generatedAt": "2026-12-05T11:41:55Z",
   "generatedBy": "scripts/audit_components.py in GitHub Actions",
   "note": "Digests below were computed from bytes this project actually downloaded. They are not invented and not copied from a release page.",
   "artifacts": [
@@ -12,8 +12,11 @@
       "releaseCommit": "1011dd97474a1c8c2608f3466429e4df45b36b7c",
       "url": "https://github.com/doitsujin/dxvk/releases/download/v3.2/dxvk-3.2.tar.gz",
       "license": "Zlib",
-      "status": "UNREACHABLE",
-      "detail": "curl: (35) OpenSSL SSL_connect: SSL_ERROR_SYSCALL in connection to release-assets.githubusercontent.com:443"
+      "status": "MATCHED_PUBLISHED_DIGEST",
+      "bytes": 18662088,
+      "sha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
+      "licenceFiles": [],
+      "expectedSha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692"
     },
     {
       "componentId": "box64-arm64",
