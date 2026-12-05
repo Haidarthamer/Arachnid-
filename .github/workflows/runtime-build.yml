@@ -125,13 +125,15 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          if git diff --quiet -- runtime/builds; then
+          git config user.name "arachnid-runtime[bot]"
+          git config user.email "arachnid-runtime@users.noreply.github.com"
+          # `git diff` ignores untracked files, which is exactly what a first run
+          # produces, so stage first and diff the index.
+          git add -A runtime/builds
+          if git diff --cached --quiet; then
             echo "No change in the build record."
             exit 0
           fi
-          git config user.name "arachnid-runtime[bot]"
-          git config user.email "arachnid-runtime@users.noreply.github.com"
-          git add runtime/builds
           git commit -m "chore(runtime): record arm64 build and execution evidence [skip ci]"
           git push origin "HEAD:${{ github.ref_name }}"
 
