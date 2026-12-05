@@ -99,12 +99,15 @@ derived from those measurements, not chosen in advance — which is why
 
 ## Last recorded CI result
 
-The most recent green run (dispatch `47423840649`, commit `8f72c0d`) reported:
+Two green runs are on record:
 
-* `native-tests` — success, 58/58 host tests.
-* `build-apk` — success, `:core:test` + `:app:testDebugUnitTest` 40/40 across 5
-  suites, `scripts/verify_apk.sh` clean, APK uploaded and attached to release
-  `v0.1.0`.
+| Milestone | Run | Tests |
+| --- | --- | --- |
+| `v0.1.0` release build (commit `8f72c0d`) | dispatch `47423840649` | 58 native, 40 JVM/Android (5 suites) |
+| Game-specific validation layer (commit `1b6b5f2`) | push `47510806611`, PR `47510810137` | 58 native, **55 JVM/Android (6 suites)** |
+
+Both runs also passed `scripts/verify_apk.sh` (required assets, arm64-v8a only,
+16 KB page alignment) and uploaded the APK artifact.
 
 Full detail, including every defect CI caught on the way, is in
 [BUILD_REPORT.md](BUILD_REPORT.md). No device test exists yet: the APK has never

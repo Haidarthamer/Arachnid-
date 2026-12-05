@@ -38,6 +38,7 @@ prediction.
 | Installation validator (six-stage ladder) | `UNIT_TESTED` | 16 tests in `GameInstallValidatorTest` |
 | Bounded folder inventory | `IMPLEMENTED` | code written; no instrumented test yet |
 | Validation screen | `IMPLEMENTED` | Compose UI, built and packaged in CI; never seen on a device |
+| Launch planner game gates (installation + Steam) | `UNIT_TESTED` | `GameLaunchGateTest`, 5 tests |
 | Version identification | `IMPLEMENTED` | mechanism works and is tested; **zero fingerprints are bundled**, so every real installation reports `Unknown` |
 | Game file import (SAF) | `IMPLEMENTED` | existing `v0.1.0` path; unit-tested indirectly |
 | Save-system compatibility | `BLOCKED` | saves go through Steam Cloud (`userdata/212580/remote`) |

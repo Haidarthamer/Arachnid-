@@ -23,6 +23,10 @@ Game-specific layer (Phase 1 of the Spider-Man 2012 port).
 * Docs: `TECHNICAL_AUDIT.md`, `COMPATIBILITY_MATRIX.md`, `RISKS.md`, and a second
   part in `ARCHITECTURE.md`.
 
+* `LaunchPlanner` game gates: an incomplete installation fails with the missing
+  file names, and a Steam-protected title always yields a `Steam authentication`
+  step that states Arachnid does not bypass DRM. 5 new JVM tests.
+
 ### Unchanged
 
 The `v0.1.0` platform, its native core, JNI bridge, tests and release.

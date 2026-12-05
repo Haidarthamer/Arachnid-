@@ -15,8 +15,56 @@ object LaunchPlanner {
         val profile: GameProfile,
     )
 
-    fun plan(requirements: Requirements): List<LaunchStep> {
+    fun plan(requirements: Requirements): List<LaunchStep> = plan(requirements, null, false)
+
+    /**
+     * Plans a launch with the game-specific gates in front.
+     *
+     * The installation report and the DRM requirement are evaluated before any
+     * component check, because they are the reasons a user can act on: a missing
+     * `Game.exe` is not a Wine problem, and no amount of runtime verification
+     * makes a Steam-protected title start without Steam.
+     */
+    fun plan(
+        requirements: Requirements,
+        installation: InstallationReport?,
+        steamRequired: Boolean,
+    ): List<LaunchStep> {
         val steps = mutableListOf<LaunchStep>()
+
+        if (installation != null) {
+            val missing = installation.requiredMissing
+            if (installation.stage.rank < InstallStage.INSTALLATION_VALIDATED.rank) {
+                val detail = buildString {
+                    append("The game folder is at stage '${installation.stage.label}', not '")
+                    append(InstallStage.INSTALLATION_VALIDATED.label)
+                    append("'. ")
+                    if (missing.isNotEmpty()) {
+                        append(missing.take(5).joinToString(", ") { it.path })
+                        if (missing.size > 5) append(" and ${missing.size - 5} more")
+                        append(" are missing. ")
+                    }
+                    installation.blocking.firstOrNull()?.let { append(it) }
+                }
+                steps += LaunchStep("Game installation", StepStatus.FAILED, detail.trim())
+            } else {
+                steps += LaunchStep(
+                    "Game installation",
+                    StepStatus.PASSED,
+                    "${installation.foundFiles.size} expected file(s) present; executable " +
+                        "${installation.mainExecutable.ifBlank { "unknown" }} inspected as ${installation.architectureFinding}",
+                )
+            }
+        }
+
+        if (steamRequired) {
+            steps += LaunchStep(
+                "Steam authentication",
+                StepStatus.FAILED,
+                "This title is protected by Steam DRM. Arachnid does not bypass DRM, and it cannot verify a Steam " +
+                    "session, so the launch is refused rather than attempted and failed.",
+            )
+        }
 
         val inspection = requirements.peInspection
         if (inspection == null) {

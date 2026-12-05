@@ -163,7 +163,7 @@ Adding to `v0.1.0` (nothing removed, nothing rewritten):
 | Addition | Where | Tests |
 | --- | --- | --- |
 | Game definition for this title, with per-file evidence and `confirmed` flags | `runtime/games/the-amazing-spider-man-2012.json` | loaded at runtime; parsed by `ArachnidController` |
-| Installation validator with the six-stage evidence ladder | `core/src/main/kotlin/com/arachnid/core/GameInstall.kt` | 16 JVM tests (`GameInstallValidatorTest`) |
+| Installation validator with the six-stage evidence ladder | `core/src/main/kotlin/com/arachnid/core/GameInstall.kt` | 15 JVM tests (`GameInstallValidatorTest`) |
 | Bounded folder inventory (6 levels, 20 000 files, truncation reported) | `app/.../data/ImportService.kt` | exercised via the validator tests with synthetic inventories |
 | Validation state, persistence of the chosen folder, re-validation on start | `app/.../data/ArachnidController.kt` | — (UI path; see matrix) |
 | Validation screen showing stage ladder, missing files, runtime readiness, DRM warning | `app/.../ui/screens/ValidationScreen.kt` | — |
@@ -177,23 +177,34 @@ stages without a recorded attempt.
 
 ---
 
-## 5. Next concrete implementation task (Phase 2/3 hand-off)
+## 5. Phase 2 start: the launch planner now speaks the game's language
 
-**Task:** make the launch planner consume the game definition instead of the
-generic game entry, so that a blocked launch explains the *game-specific* reason
-in order: missing files → wrong architecture → unverified runtime components →
-Steam requirement. Concretely:
+Implemented on top of the validator (merge commit `1b6b5f2`, CI run
+`47510806611`):
 
-1. Extend `LaunchPlanner.plan` to accept an optional `InstallationReport` and
-   turn its `blocking` list into `LaunchStep`s with stable, testable names.
-2. Add JVM tests asserting that a `RUNTIME_READY` report without a Steam
-   environment still produces a blocking step naming Steam.
-3. Only then revisit runtime component acquisition (a curated, hash-verified
-   manifest for Wine/Box64/DXVK), which is the gate that stands between this
-   project and an actual boot attempt.
+* `LaunchPlanner.plan(requirements, installation, steamRequired)` evaluates the
+  *game-specific* gates before any component check, and `plan(requirements)`
+  keeps its old behaviour and step names (regression-tested).
+* A folder below `INSTALLATION_VALIDATED` fails with the missing file names in
+  the step detail; an x86-64 or launcher-only folder is refused the same way.
+* `steamRequired` produces a `Steam authentication` step that is always
+  `FAILED` with the sentence "Arachnid does not bypass DRM, and it cannot verify
+  a Steam session, so the launch is refused rather than attempted and failed."
+* 5 new JVM tests (`GameLaunchGateTest`) pin the order and the wording.
 
-That work is deliberately *not* started here: it belongs to Phase 2 and it must
-not be written as an empty placeholder.
+The controller passes the last validated installation report and the DRM kind of
+the bundled definition into every launch plan, so the reason a launch is blocked
+is now the game's own reason.
+
+## 5.1 Next concrete task
+
+Curate a real, hash-verified runtime component manifest: Wine (LGPL-2.1),
+Box64/FEX (MIT), DXVK (Zlib) and, if the Vulkan probe shows the stock Adreno
+driver lacking required features, Turnip (MIT). Each entry needs a digest
+computed from an actual download, a licence entry in `THIRD-PARTY-LICENSES.md`,
+and an `install` path that the existing verifier already enforces. That is the
+gate between this repository and a first real launch attempt, and it cannot be
+faked with a placeholder URL.
 
 ---
 

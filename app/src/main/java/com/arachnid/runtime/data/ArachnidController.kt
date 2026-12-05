@@ -8,6 +8,7 @@ import com.arachnid.core.CompatibilityRules
 import com.arachnid.core.CompatibilityStatus
 import com.arachnid.core.ComponentFile
 import com.arachnid.core.Digest
+import com.arachnid.core.DrmKind
 import com.arachnid.core.ExecCapability
 import com.arachnid.core.ExecutableFacts
 import com.arachnid.core.GameDefinition
@@ -565,6 +566,8 @@ class ArachnidController(private val application: Application) {
                 vulkan = _vulkan.value,
                 profile = profile,
             ),
+            installation = _installation.value,
+            steamRequired = _definition.value?.drm == DrmKind.STEAM,
         ).toMutableList()
 
         var processOutcome: com.arachnid.core.ProcessOutcome? = null
