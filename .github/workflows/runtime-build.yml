@@ -41,13 +41,38 @@ jobs:
           fetch-depth: 0
 
       - name: Install cross toolchains
+        id: tools
+        continue-on-error: true
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq \
-            cmake ninja-build file \
-            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-arm64-cross \
-            gcc-mingw-w64-i686 \
-            qemu-user-static
+          set +e
+          : > /tmp/apt.log
+          for attempt in 1 2 3; do
+            sudo apt-get update >> /tmp/apt.log 2>&1 && break
+            echo "apt-get update attempt $attempt failed" >> /tmp/apt.log
+            sleep 10
+          done
+          sudo apt-get install -y -qq --no-install-recommends \
+            cmake ninja-build file gcc-mingw-w64-i686 qemu-user-static \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-arm64-cross >> /tmp/apt.log 2>&1
+          echo "install exit=$?" >> /tmp/apt.log
+          tail -40 /tmp/apt.log
+          # Never fail here: a missing toolchain must show up as a named build
+          # blocker in runtime/builds/, not as an unexplained red step.
+          exit 0
+
+      - name: Record the toolchain installation
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, time
+          text = open('/tmp/apt.log', errors='replace').read() if __import__('os').path.exists('/tmp/apt.log') else 'no apt log'
+          json.dump({
+              'step': 'apt',
+              'status': 'recorded',
+              'generatedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+              'logTail': text[-4000:],
+          }, open('runtime/builds/apt.json', 'w'), indent=2)
+          PY
 
       - name: Record toolchain inputs
         run: bash scripts/build_runtime_arm64.sh inputs
@@ -66,7 +91,11 @@ jobs:
       - name: Attempt Box64 for Android arm64-v8a (NDK)
         id: box64_android
         continue-on-error: true
-        run: bash scripts/build_runtime_arm64.sh box64-android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/build_runtime_arm64.sh box64-android
 
       - name: Build the 32-bit x86 Windows test program
         id: testpe
