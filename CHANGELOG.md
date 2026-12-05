@@ -3,6 +3,26 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [0.7.0] — 2026-12-05
+
+Upstream integration, grounded in the actual Winlator commit rather than a summary.
+
+### Added
+
+- `core/.../ContainerRuntime.kt`: `UpstreamPins` (winlator commit
+  `30aafbd`, box64 0.4.5 archive + binary digests, MIT), container layout,
+  the exact glibc-loader launch argv, box64 dynarec/Vulkan environment and a
+  preflight that names missing pieces. Four JVM tests.
+- `docs/UPSTREAM_INTEGRATION.md`: measured facts about the pinned components and
+  the consequence — Winlator's box64 is a **glibc** binary
+  (`interpreter …/rootfs/lib/ld-linux-aarch64.so.1`, `NEEDED libc.so.6`), so it
+  cannot run inside an app process; the rootfs is mandatory.
+
+### Not claimed
+
+The rootfs and Wine are not present, so no container can start and no PE has
+executed. The game remains `NOT_TESTED`.
+
 ## [0.6.0] — 2026-12-05
 
 Wine + WoW64 feasibility, measured. Wine builds with 32-bit PE support; the probe
