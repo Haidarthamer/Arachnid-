@@ -71,6 +71,53 @@ was tested*, not a canonical one. Making the build bit-reproducible
 (`-ffile-prefix-map`, `--build-id=sha1` derived from inputs, `SOURCE_DATE_EPOCH`)
 is required before a digest can serve as a manifest pin.
 
+## Approach A vs B, checked against the actual platform
+
+Two deliveries were compared, and the checks below are the ones that decide
+between them. "Not verified" means exactly that: nobody has measured it.
+
+| Check | A: Wine integrated/ported to bionic | B: Wine bits as shared libraries loaded by an app host | How it was checked |
+| --- | --- | --- | --- |
+| Bionic vs glibc symbols (`execinfo`, `backtrace`, `dlopen` paths) | Wine assumes a glibc/Linux userland; no bionic build exists upstream | Same assumption inside each library — packaging does not change it | no Android build exists in `wine-mirror/wine` (0 releases); source measured at 51,935,194 B |
+| Wine loader / WoW64 for 32-bit PE | Needs a 64-bit unix side plus 32-bit PE support; on Linux/arm64 that 32-bit side has to come from a translator | Same | Wine 10.0 source inspected; no arm64 wow64 32-bit emulation ships with it |
+| Box64 integration | Works: arm64 build executes x86-64 (proved) | `libbox64.so` has no documented library API for hosting PE images | Box64 builds and runs; loader API absent from the source tree |
+| Android linker namespaces | System libs only; app-provided `.so` must not shadow vendor libs | Loading from `nativeLibraryDir` is fine, but Wine's interposition (its own `ntdll`/`kernel32`) collides with the namespace rules | Android linker behaviour, not measured on device |
+| `execve` from app data | Forbidden for targetSdk ≥ 29 | Not needed: libraries load, they do not exec | platform rule; the 70 MB NDK binary therefore cannot simply be spawned |
+| `nativeLibraryDir` executables | n/a | Usable: libraries there are extracted and executable | documented Android behaviour, not verified on device |
+| 16 KB pages | Any shipped `.so` must be 0x4000-aligned | same | `verify_apk.sh` already enforces it for the APK |
+| Remaining Linux userspace need | `/proc`, `mmap` W^X, threads, signals | same, inside the app sandbox | not measured |
+
+Neither approach is deliverable today, and the reason is the same in both:
+**there is no Wine for Android in any packaging**. Approach B (packaging as
+shared libraries) removes the `execve` problem but not the porting problem, so it
+is the right target shape once a bionic-capable Wine exists — and it is what the
+next experiment below assumes.
+
+## The PE attempt: exact result (run `47524608238`)
+
+`runtime/builds/pe-attempt.json` records both attempts with their real output:
+
+| Loader | Exit | Message |
+| --- | --- | --- |
+| `qemu-aarch64` + Box64 (arm64 Linux build) | 2 | `[BOX64] Error: Reading elf header of hello_x86.exe, Try to launch natively instead` |
+| host Linux loader (x86-64 runner) | 126 | `cannot execute binary file: Exec format error` |
+
+`"peExecuted": false`. Box64 loads ELF objects; a PE image needs a Windows
+loader and a Windows API implementation. No compatibility status changes because
+of this attempt.
+
+## The smallest next experiment
+
+1. Build Wine 10.0 for **aarch64 Linux** in the same CI job and run
+   `wine hello_x86.exe` under `qemu-aarch64`. This is the smallest thing that
+   could actually execute the probe, and it answers one question precisely:
+   whether Wine's arm64 build can load a 32-bit PE at all.
+2. If it refuses (expected: no 32-bit support in an arm64 build without a
+   wow64 emulation layer), the next step is Wine's `--enable-wow64` path with a
+   translator plugged in underneath, not more packaging work.
+3. Only after a PE executes on Linux/arm64 does the bionic port become the next
+   milestone — with the same probe and the same assertions.
+
 ## The blocker that architecture cannot fix: Wine on bionic
 
 Box64 builds for Android today (evidence above). Wine does not: it has no

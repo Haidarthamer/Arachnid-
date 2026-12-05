@@ -3,6 +3,41 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [0.5.0] — 2026-12-05
+
+M1 implementation: a PE32 execution loader, a measured attempt to run the probe,
+and an honest result — no PE has executed yet.
+
+### Added
+
+- `native/src/pe/pe_loader.cpp`: maps a PE32 image (sections, base relocations,
+  import directory), binds imports through a resolver and returns the exact list
+  of symbols the host could not provide. Five host tests cover mapping, IAT
+  patching, relocation at a non-preferred base, unresolved imports, and refusal
+  of PE32+ / unrelocated images. Native suite: 77 tests.
+- JNI `nativeLoadPe32File` (14 entry points) and `NativeBridge.loadPe32Image`,
+  decoding into `PeLoadReport`.
+- `runtime-build.yml` now attempts to execute the PE32 probe through the ARM64
+  translator and through the host loader, recording both exit codes and messages
+  in `runtime/builds/pe-attempt.json`.
+- `docs/M1_EXECUTION_ARCHITECTURE.md`: approach A vs B checked against the
+  platform (bionic symbols, linker namespaces, `execve`, `nativeLibraryDir`,
+  16 KB pages), with the smallest next experiment stated.
+
+### Results
+
+| Item | Value |
+| --- | --- |
+| Box64 arm64 Linux, executes x86-64 | pass, exit 42 (run `47524608238`) |
+| Box64 arm64 Android (NDK r27d) | built, 70,755,912 B |
+| PE32 probe built | PE32/i386, 114,973 B |
+| PE32 probe executed | **no** — `peExecuted: false` |
+
+### Not claimed
+
+No PE has run on any platform, no runtime has run on a device, and the APK does
+not contain the runtime binary. The Amazing Spider-Man remains `NOT_TESTED`.
+
 ## [0.4.0] — 2026-12-05
 
 Digests are now measured, not copied. Every runtime artifact in the catalogue was

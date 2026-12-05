@@ -26,6 +26,8 @@ prediction.
 | ELF header inspection | `UNIT_TESTED` | `elf_image.cpp`; AArch64 vs x86-64, 4 KB vs 16 KB `PT_LOAD` alignment, truncated and non-ELF input |
 | ARM64 translator build (Box64 v0.4.4) | `INTEGRATION_TESTED` | ndk r27d + aarch64-linux-gnu builds in CI run `47521833141`; the arm64 Linux build executed an x86-64 program (exit 42, stdout captured) under qemu-aarch64 |
 | Android arm64 runtime binary in the APK | `NOT_IMPLEMENTED` | the NDK build succeeds, but the binary is not packaged and has never run on a device |
+| PE32 execution loader (map, relocate, bind imports) | `UNIT_TESTED` | `native/src/pe/pe_loader.cpp`; 5 host tests against a synthetic i386 image with real imports and relocations; suite is 77 tests |
+| PE32 probe handed to Box64 / host loader | `INTEGRATION_TESTED` (failure recorded) | run `47524608238`: `BOX64 Error: Reading elf header … Try to launch natively instead`; host loader `Exec format error`; `runtime/builds/pe-attempt.json` |
 | 32-bit x86 Windows PE execution | `BLOCKED` | no Windows API implementation exists for Android; Wine has no bionic build — see `docs/M1_EXECUTION_ARCHITECTURE.md` |
 | 32-bit x86 test program (`tests/win32`) | `UNIT_TESTED` | builds as PE32/i386 in CI with a recorded digest; **never executed** |
 | Component acquisition policy | `UNIT_TESTED` | allow-listed HTTPS hosts, mandatory measured SHA-256, 512 MiB cap, source archives refused, `DOWNLOADED` never equals verified |
