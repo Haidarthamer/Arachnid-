@@ -1,0 +1,77 @@
+name: Report build failure
+description: |
+  Posts the tail of the captured CI log as a pull-request comment and into the
+  job summary, so a failure is diagnosable without downloading artifacts.
+inputs:
+  title:
+    description: Short headline for the comment.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Publish failure details
+      shell: bash
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        HEADLINE: ${{ inputs.title }}
+      run: |
+        set -uo pipefail
+        COMMENT="failure-comment.md"
+        LOG_FILE=""
+        for candidate in "ci/build.log" "native-tests.log" "build.log"; do
+          if [ -f "$candidate" ]; then LOG_FILE="$candidate"; fi
+        done
+        {
+          echo "### ${HEADLINE}"
+          echo
+          if [ -n "$LOG_FILE" ] && [ -f "$LOG_FILE" ]; then
+            echo "Log: \`$LOG_FILE\` (last 8000 bytes)"
+            echo
+            ERRORS="$(grep -nE '^e: |^error:|error: |FAILED$|FAILED|tests completed|AssertionFailedError|expected:|What went wrong|Execution failed' "$LOG_FILE" | head -50 || true)"
+            if [ -n "$ERRORS" ]; then
+              echo 'Compiler / task errors:'
+              echo
+              echo '~~~'
+              printf '%s\n' "$ERRORS" | cut -c1-400
+              echo '~~~'
+              echo
+            fi
+            CONTEXT_LINE="$(grep -n '> Task .*FAILED' "$LOG_FILE" | head -1 | cut -d: -f1 || true)"
+            if [ -z "${CONTEXT_LINE:-}" ]; then
+              CONTEXT_LINE="$(grep -nE 'What went wrong|fatal error|OutOfMemoryError|Caused by:' "$LOG_FILE" | head -1 | cut -d: -f1 || true)"
+            fi
+            if [ -n "${CONTEXT_LINE:-}" ]; then
+              local_start=$(( CONTEXT_LINE > 30 ? CONTEXT_LINE - 30 : 1 ))
+              echo "Log context around line ${CONTEXT_LINE}:"
+              echo
+              echo '~~~'
+              sed -n "${local_start},$(( CONTEXT_LINE + 30 ))p" "$LOG_FILE" | cut -c1-400
+              echo '~~~'
+              echo
+            fi
+            CRASH="$(grep -nE 'OutOfMemoryError|Java heap space|Metaspace|fatal error has been detected|SIGSEGV|Daemon (has terminated|will be)|Could not (initialize|create|open|connect)|insufficient memory|Unsupported class file' "$LOG_FILE" | head -20 || true)"
+            if [ -n "$CRASH" ]; then
+              echo 'Environment / compiler process failures:'
+              echo
+              echo '~~~'
+              printf '%s\n' "$CRASH" | cut -c1-400
+              echo '~~~'
+              echo
+            fi
+            echo '~~~'
+            tail -c 6000 "$LOG_FILE" | sed 's/```/~~~ /g'
+            echo '~~~'
+          else
+            echo "No captured log file was found."
+          fi
+        } > "$COMMENT"
+        cat "$COMMENT" >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || true
+        BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+        PR_NUMBER="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' 2>/dev/null || echo "")"
+        if [ -n "${PR_NUMBER:-}" ] && [ "$PR_NUMBER" != "null" ]; then
+          gh pr comment "$PR_NUMBER" --body-file "$COMMENT" || echo "could not comment on PR $PR_NUMBER"
+        else
+          echo "No open pull request for branch $BRANCH; details are in the job summary."
+        fi
+        exit 0

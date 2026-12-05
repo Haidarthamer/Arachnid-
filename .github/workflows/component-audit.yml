@@ -1,0 +1,74 @@
+name: Component acquisition audit
+
+# Downloads every runtime-component artifact listed in
+# runtime/manifests/audit-sources.json, hashes the bytes it actually received and
+# commits the result to runtime/manifests/component-audit.json.
+#
+# This is the only place a digest enters the catalogue. A digest copied from a
+# release page is a claim; a digest computed here is a measurement.
+#
+# It never touches game files: the source list contains open-source runtime
+# components only, and the script refuses any host outside GitHub's release and
+# codeload hosts.
+
+on:
+  # A push that touches the source list, the script or this workflow re-measures
+  # every artifact. workflow_dispatch is only usable once this file is on the
+  # default branch, so the push trigger is what runs it from a feature branch.
+  push:
+    paths:
+      - 'runtime/manifests/audit-sources.json'
+      - 'scripts/audit_components.py'
+      - '.github/workflows/component-audit.yml'
+  workflow_dispatch:
+    inputs:
+      commit_results:
+        description: 'Commit the regenerated component-audit.json back to this branch'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: component-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Download and hash component artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Audit artifacts
+        run: python3 scripts/audit_components.py
+
+      - name: Show the recorded audit
+        run: cat runtime/manifests/component-audit.json
+
+      - name: Commit the audit result
+        if: ${{ github.event_name == 'push' || inputs.commit_results }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- runtime/manifests/component-audit.json; then
+            echo "No change to the audit record."
+            exit 0
+          fi
+          git config user.name "arachnid-audit[bot]"
+          git config user.email "arachnid-audit@users.noreply.github.com"
+          git add runtime/manifests/component-audit.json
+          git commit -m "chore(audit): record digests computed from downloaded artifacts [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
+
+      - name: Upload the audit record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: component-audit
+          path: runtime/manifests/component-audit.json
+          if-no-files-found: warn

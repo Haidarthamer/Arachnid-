@@ -1,0 +1,200 @@
+name: ARM64 runtime build (M1)
+
+# M1 asks for an actual ARM64 runtime, not a source archive labelled as one.
+#
+# This workflow tries, in order:
+#   1. record the toolchain it is working with,
+#   2. build Box64 for arm64 Linux and execute a real x86-64 program through it
+#      under qemu-aarch64 (the translator half of M1, on ARM64, not on Android),
+#   3. attempt the same build against the Android NDK for arm64-v8a,
+#   4. build the 32-bit x86 Windows test program and hash it.
+#
+# Every step writes runtime/builds/<step>.json plus a full log, and the job
+# commits them back. Failures are expected to be informative, not silent: a red
+# run still leaves the compiler output in the repository.
+
+on:
+  push:
+    paths:
+      - 'scripts/build_runtime_arm64.sh'
+      - 'scripts/execution_report.py'
+      - 'tests/win32/**'
+      - 'tests/linux/**'
+      - 'scripts/pe_attempt_report.py'
+      - 'scripts/build_wine.py'
+      - '.github/workflows/runtime-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: runtime-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  runtime:
+    name: Cross-build the ARM64 runtime and execute x86 code
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install cross toolchains
+        id: tools
+        continue-on-error: true
+        run: |
+          set +e
+          : > /tmp/apt.log
+          for attempt in 1 2 3; do
+            sudo apt-get update >> /tmp/apt.log 2>&1 && break
+            echo "apt-get update attempt $attempt failed" >> /tmp/apt.log
+            sleep 10
+          done
+
+          # Installed one at a time: a single unavailable package (qemu-user-static
+          # is gone on this image) must not take the whole toolchain with it.
+          install_one() {
+            local pkg="$1"
+            echo "== $pkg" >> /tmp/apt.log
+            sudo apt-get install -y -qq --no-install-recommends "$pkg" >> /tmp/apt.log 2>&1
+            echo "-- $pkg exit=$?" >> /tmp/apt.log
+          }
+          for pkg in cmake ninja-build file python3 \
+                     gcc-mingw-w64-i686 \
+                     gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+                     libc6-arm64-cross libc6-dev-arm64-cross \
+                     qemu-user qemu-user-static qemu-user-binfmt; do
+            install_one "$pkg"
+          done
+
+          tail -25 /tmp/apt.log
+          # Never fail here: a missing toolchain must show up as a named build
+          # blocker in runtime/builds/, not as an unexplained red step.
+          exit 0
+
+      - name: Record the toolchain installation
+        if: always()
+        run: |
+          mkdir -p runtime/builds
+          python3 - <<'PY'
+          import json, os, time
+          text = open('/tmp/apt.log', errors='replace').read() if os.path.exists('/tmp/apt.log') else 'no apt log'
+          json.dump({
+              'step': 'apt',
+              'status': 'recorded',
+              'generatedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+              'logTail': text[-4000:],
+          }, open('runtime/builds/apt.json', 'w'), indent=2)
+          PY
+
+      - name: Record toolchain inputs
+        run: bash scripts/build_runtime_arm64.sh inputs
+
+      - name: Build Box64 for arm64 Linux
+        id: box64_linux
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh box64-linux
+
+      - name: Execute an x86-64 program through Box64 on ARM64 (qemu)
+        id: execute
+        if: steps.box64_linux.outcome == 'success'
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh execute
+
+      - name: Attempt Box64 for Android arm64-v8a (NDK)
+        id: box64_android
+        continue-on-error: true
+        run: |
+          if [ -z "${ANDROID_NDK_HOME:-}" ] && [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then
+            export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME}"
+          fi
+          if [ -z "${ANDROID_NDK_HOME:-}" ] && [ -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" ]; then
+            export ANDROID_NDK_HOME="$(ls -d "${ANDROID_HOME}/ndk"/* | sort -V | tail -1)"
+          fi
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-unset}" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/build_runtime_arm64.sh box64-android
+
+      - name: Build the 32-bit x86 Windows test program
+        if: always()
+        id: testpe
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh testpe
+
+      - name: Build Wine 10.0 with WoW64 and run the PE32 probe under it
+        id: wine
+        if: always()
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends \
+            bison flex pkg-config gettext libtool autoconf > /dev/null 2>&1 || true
+          python3 scripts/build_wine.py wow64
+
+      - name: Cross-configure Wine for aarch64 and record what is missing
+        id: wine_cross
+        if: always()
+        continue-on-error: true
+        run: python3 scripts/build_wine.py cross
+
+      - name: Attempt to execute the PE32 probe through the translator
+        id: pe_attempt
+        if: always()
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh pe-attempt
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "| Step | Status |"
+            echo "| --- | --- |"
+            for f in runtime/builds/*.json; do
+              [ -f "$f" ] || continue
+              name=$(basename "$f" .json)
+              status=$(python3 -c "import json,sys;print(json.load(open('$f'))['status'])")
+              echo "| $name | $status |"
+            done
+            echo
+            echo "Full logs: \`runtime/builds/logs/\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the build evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "arachnid-runtime[bot]"
+          git config user.email "arachnid-runtime@users.noreply.github.com"
+          # `git diff` ignores untracked files, which is exactly what a first run
+          # produces, so stage first and diff the index.
+          git add -A runtime/builds
+          if git diff --cached --quiet; then
+            echo "No change in the build record."
+            exit 0
+          fi
+          git commit -m "chore(runtime): record arm64 build and execution evidence [skip ci]"
+
+          # Someone may have pushed to the branch while the build ran. Rebase onto
+          # the current tip and retry; if it still cannot land, the artifact
+          # upload is the fallback and this step must not redden the build.
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash -q origin "${{ github.ref_name }}" \
+               && git push -q origin "HEAD:${{ github.ref_name }}"; then
+              echo "evidence committed on attempt ${attempt}"
+              exit 0
+            fi
+            echo "push attempt ${attempt} failed; retrying"
+            sleep 5
+          done
+          echo "::warning::Could not push the evidence commit; it is in the run artifact instead."
+          exit 0
+
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-build-evidence
+          path: runtime/builds/
+          if-no-files-found: warn

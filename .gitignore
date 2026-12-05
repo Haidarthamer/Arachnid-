@@ -1,0 +1,21 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Native host test output
+build/host-tests/
+
+# OS noise
+.DS_Store
+*.swp
+
+# Local signing material must never be committed
+*.jks
+*.keystore
+runtime/builds/logs/

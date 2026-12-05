@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "Arachnid Phase 1 audit",
+  "gameId": "the-amazing-spider-man-2012",
+  "title": "The Amazing Spider-Man",
+  "developer": "Beenox",
+  "publisher": "Activision",
+  "engine": "Goliath Engine",
+  "mainExecutable": "Game.exe",
+  "launcherExecutable": "ASMLauncher.exe",
+  "expectedArchitecture": "X86",
+  "requiredLibraries": [
+    "GameLogic.dll",
+    "VideoDetection.dll"
+  ],
+  "requiredImports": [
+    "d3d9.dll"
+  ],
+  "requiredFiles": [
+    {
+      "path": "Game.exe",
+      "role": "EXECUTABLE",
+      "required": true,
+      "minimumBytes": 1048576,
+      "confirmed": true,
+      "evidence": "PCGamingWiki (The Amazing Spider-Man (2012)) refers to game.exe for the frame-rate hex edit and to Game.exe for the Windows 7 compatibility fix."
+    },
+    {
+      "path": "GameLogic.dll",
+      "role": "ENGINE_LIBRARY",
+      "required": true,
+      "confirmed": true,
+      "evidence": "PCGamingWiki documents the same frame-rate constants living in GameLogic.dll, so the executable alone is not a complete installation."
+    },
+    {
+      "path": "VideoDetection.dll",
+      "role": "GRAPHICS_LIBRARY",
+      "required": true,
+      "confirmed": true,
+      "evidence": "PCGamingWiki's 'Launch game button greyed out' fix instructs renaming or deleting VideoDetection.dll from the game folder."
+    }
+  ],
+  "optionalFiles": [
+    {
+      "path": "ASMLauncher.exe",
+      "role": "LAUNCHER",
+      "required": false,
+      "confirmed": true,
+      "evidence": "PCGamingWiki documents deleting or renaming ASMLauncher.exe to skip the launcher; the launcher writes display settings to the registry."
+    },
+    {
+      "path": "Video/LogosIntros/*.usm",
+      "role": "VIDEO",
+      "required": false,
+      "confirmed": false,
+      "evidence": "PCGamingWiki lists ActivisionIntro.usm, BeenoxIntro.usm, ColumbiaIntro.usm, Intro.usm and MarvelIntro.usm under Video/LogosIntros, but marks the instruction 'citation needed'. .usm is the CRI Sofdec2 container, matching the documented Criware middleware."
+    }
+  ],
+  "fingerprints": [],
+  "drm": "STEAM",
+  "runtimeComponents": [
+    "wine-wow64-arm64",
+    "box64-arm64",
+    "dxvk-arm64"
+  ],
+  "notes": [
+    "Saves live in the Steam userdata directory (212580/remote), so the save system depends on Steamworks being available in the same Windows environment.",
+    "Display settings are stored under HKEY_CURRENT_USER\\Software\\Activision\\ASM\\Settings\\Display, so the Windows registry is part of the required surface, not an optional extra.",
+    "The engine caps the frame rate at 60 and runs its tick at a fixed 60 Hz; the PC version stutters and can crash during asset streaming, so stability findings from PC reports must not be assumed to hold on ARM64."
+  ],
+  "sources": [
+    "PCGamingWiki, 'The Amazing Spider-Man (2012)', retrieved 2026-12-04: https://www.pcgamingwiki.com/wiki/The_Amazing_Spider-Man_(2012)",
+    "Same page, 'API' table: Direct3D 9.0c, 32-bit executables; 'Middleware' table: Wwise audio, Criware cutscenes; 'Availability': all versions require Steam DRM."
+  ]
+}

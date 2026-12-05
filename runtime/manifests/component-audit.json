@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-05T11:46:23Z",
+  "generatedBy": "scripts/audit_components.py in GitHub Actions",
+  "note": "Digests below were computed from bytes this project actually downloaded. They are not invented and not copied from a release page.",
+  "artifacts": [
+    {
+      "componentId": "dxvk-arm64",
+      "kind": "RELEASE_BINARY",
+      "project": "doitsujin/dxvk",
+      "releaseTag": "v3.2",
+      "releaseCommit": "1011dd97474a1c8c2608f3466429e4df45b36b7c",
+      "url": "https://github.com/doitsujin/dxvk/releases/download/v3.2/dxvk-3.2.tar.gz",
+      "license": "Zlib",
+      "status": "MATCHED_PUBLISHED_DIGEST",
+      "bytes": 18662088,
+      "sha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
+      "entryCount": 13,
+      "licenceFiles": [],
+      "notableMembers": [
+        "dxvk-3.2/x32/d3d9.dll",
+        "dxvk-3.2/x32/d3d11.dll",
+        "dxvk-3.2/x32/d3d8.dll",
+        "dxvk-3.2/x32/d3d10core.dll",
+        "dxvk-3.2/x32/dxgi.dll",
+        "dxvk-3.2/x64/d3d9.dll",
+        "dxvk-3.2/x64/d3d11.dll",
+        "dxvk-3.2/x64/d3d8.dll",
+        "dxvk-3.2/x64/d3d10core.dll",
+        "dxvk-3.2/x64/dxgi.dll"
+      ],
+      "expectedSha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692"
+    },
+    {
+      "componentId": "box64-arm64",
+      "kind": "SOURCE_ARCHIVE",
+      "project": "ptitSeb/box64",
+      "releaseTag": "v0.4.4",
+      "releaseCommit": "2f130fab1d6e1a4ee8a71dc60cfdfcc839ad192a",
+      "url": "https://codeload.github.com/ptitSeb/box64/tar.gz/refs/tags/v0.4.4",
+      "license": "MIT",
+      "status": "DOWNLOADED",
+      "bytes": 19670099,
+      "sha256": "99c6de4f509e46ab1de15df740d0e0ea338a7790efa3f67510dfbb975cc24029",
+      "entryCount": 2648,
+      "licenceFiles": [
+        "box64-0.4.4/LICENSE"
+      ],
+      "notableMembers": [
+        "box64-0.4.4/LICENSE"
+      ],
+      "licenceHeader": "MIT License  Copyright (c) 2020 ptitSeb"
+    },
+    {
+      "componentId": "fex-arm64",
+      "kind": "SOURCE_ARCHIVE",
+      "project": "FEX-Emu/FEX",
+      "releaseTag": "FEX-2612",
+      "releaseCommit": "de8cb3e14de75c286e19c08d38417b0801b3de2c",
+      "url": "https://codeload.github.com/FEX-Emu/FEX/tar.gz/refs/tags/FEX-2612",
+      "license": "MIT",
+      "status": "DOWNLOADED",
+      "bytes": 2953373,
+      "sha256": "27f30e979ec2947300f953e9f33aedeebc443037b52798f3973b2365579c1404",
+      "entryCount": 3903,
+      "licenceFiles": [
+        "FEX-FEX-2612/External/cephes/LICENSE",
+        "FEX-FEX-2612/External/tiny-json/LICENSE",
+        "FEX-FEX-2612/FEXCore/LICENSE",
+        "FEX-FEX-2612/LICENSE"
+      ],
+      "notableMembers": [
+        "FEX-FEX-2612/External/cephes/LICENSE",
+        "FEX-FEX-2612/External/tiny-json/LICENSE",
+        "FEX-FEX-2612/FEXCore/LICENSE",
+        "FEX-FEX-2612/LICENSE"
+      ],
+      "licenceHeader": "The cephes math library is BSD licensed. The source can be accessed from https://www.netlib.org/cephes/ "
+    },
+    {
+      "componentId": "wine-wow64-arm64",
+      "kind": "SOURCE_ARCHIVE",
+      "project": "wine-mirror/wine",
+      "releaseTag": "wine-10.0",
+      "releaseCommit": "2e9cb99369e5ead9d7fe9836dcd43c05e42890bc",
+      "url": "https://codeload.github.com/wine-mirror/wine/tar.gz/refs/tags/wine-10.0",
+      "license": "LGPL-2.1-or-later",
+      "status": "DOWNLOADED",
+      "bytes": 51935194,
+      "sha256": "b3edf134a5698d55bd210f11c3ae833c943abcece75810f6aa8cbd7a9f293ff7",
+      "entryCount": 11743,
+      "licenceFiles": [
+        "wine-wine-10.0/LICENSE",
+        "wine-wine-10.0/libs/capstone/LICENSE.TXT",
+        "wine-wine-10.0/libs/faudio/LICENSE",
+        "wine-wine-10.0/libs/jpeg/LICENSE",
+        "wine-wine-10.0/libs/jxr/LICENSE",
+        "wine-wine-10.0/libs/lcms2/COPYING"
+      ],
+      "notableMembers": [
+        "wine-wine-10.0/LICENSE",
+        "wine-wine-10.0/libs/capstone/LICENSE.TXT",
+        "wine-wine-10.0/libs/faudio/LICENSE",
+        "wine-wine-10.0/libs/jpeg/LICENSE",
+        "wine-wine-10.0/libs/jxr/LICENSE",
+        "wine-wine-10.0/libs/lcms2/COPYING",
+        "wine-wine-10.0/libs/ldap/LICENSE",
+        "wine-wine-10.0/libs/mpg123/LICENSE",
+        "wine-wine-10.0/libs/png/LICENSE",
+        "wine-wine-10.0/libs/vkd3d/COPYING",
+        "wine-wine-10.0/libs/xml2/COPYING",
+        "wine-wine-10.0/libs/xslt/COPYING"
+      ],
+      "licenceHeader": "Copyright (c) 1993-2025 the Wine project authors (see the file AUTHORS for a complete list) "
+    }
+  ]
+}
