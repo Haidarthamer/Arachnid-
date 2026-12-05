@@ -96,7 +96,21 @@ class AcquisitionTest {
 
     @Test
     fun `refuses an artifact that is too large`() {
-        val decision = AcquisitionPolicy.decide(component(size = AcquisitionPolicy.MAX_ARTIFACT_BYTES + 1))
+        val oversize = AcquisitionPolicy.MAX_ARTIFACT_BYTES + 1
+        val decision = AcquisitionPolicy.decide(
+            component(
+                size = oversize,
+                archiveSha = digestA,
+                acquisition = AcquisitionProvenance(
+                    project = "doitsujin/dxvk",
+                    digestSource = "measured",
+                    artifactKind = ArtifactKind.RELEASE_BINARY,
+                    verifiedSha256 = digestA,
+                    verifiedBytes = oversize,
+                    acquisitionStatus = AcquisitionStatus.AVAILABLE,
+                ),
+            ),
+        )
         assertTrue(decision is DownloadDecision.Refused)
         assertTrue((decision as DownloadDecision.Refused).reason.contains("exceeds"))
     }

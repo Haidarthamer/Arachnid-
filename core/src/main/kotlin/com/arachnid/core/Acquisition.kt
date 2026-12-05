@@ -121,13 +121,6 @@ object AcquisitionPolicy {
     fun decide(component: RuntimeComponentManifest): DownloadDecision {
         val id = component.id
         val acquisition = component.acquisition
-        if (acquisition != null && acquisition.acquisitionStatus != AcquisitionStatus.AVAILABLE) {
-            return DownloadDecision.Refused(
-                id,
-                "${component.displayName}: ${acquisition.acquisitionStatus.label}" +
-                    if (acquisition.notes.isNotBlank()) " — ${acquisition.notes}" else "",
-            )
-        }
         if (acquisition != null && acquisition.artifactKind == ArtifactKind.SOURCE_ARCHIVE) {
             return DownloadDecision.Refused(
                 id,
@@ -136,13 +129,20 @@ object AcquisitionPolicy {
                     ". A source build has to be produced for Android, so there is nothing to install.",
             )
         }
+        if (acquisition != null && acquisition.acquisitionStatus != AcquisitionStatus.AVAILABLE) {
+            return DownloadDecision.Refused(
+                id,
+                "${component.displayName}: ${acquisition.acquisitionStatus.label}" +
+                    if (acquisition.notes.isNotBlank()) " — ${acquisition.notes}" else "",
+            )
+        }
         val url = component.downloadUrl
             ?: return DownloadDecision.Refused(id, "The manifest publishes no download URL for ${component.displayName}.")
         val verified = acquisition?.verifiedSha256.orEmpty()
         if (!isSha256(verified)) {
             return DownloadDecision.Refused(
                 id,
-                "No digest has been measured for ${component.displayName} from a downloaded artifact, " +
+                "No digest has ever been measured for ${component.displayName} from a downloaded artifact, " +
                     "so the download could not be checked. A copy of a release page is not a measurement.",
             )
         }
