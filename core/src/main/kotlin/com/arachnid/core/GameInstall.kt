@@ -217,8 +217,20 @@ object GameInstallValidator {
         if (pattern.contains('*')) {
             val prefix = pattern.substringBefore('*')
             val suffix = pattern.substringAfter('*')
-            return candidate.length >= prefix.length + suffix.length &&
-                candidate.startsWith(prefix) && candidate.endsWith(suffix)
+            // A requirement is relative to the game root, but the user may have
+            // selected a parent folder, so the pattern may match below any
+            // directory boundary.
+            var remainder: String = candidate
+            while (true) {
+                if (remainder.length >= prefix.length + suffix.length &&
+                    remainder.startsWith(prefix) && remainder.endsWith(suffix)
+                ) {
+                    return true
+                }
+                val boundary = remainder.indexOf('/')
+                if (boundary < 0) return false
+                remainder = remainder.substring(boundary + 1)
+            }
         }
         if (pattern == candidate) return true
         if (!pattern.contains('/') && fileNameOf(candidate) == pattern) return true
