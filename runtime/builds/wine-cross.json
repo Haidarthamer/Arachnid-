@@ -1,0 +1,10 @@
+{
+  "stage": "cross",
+  "status": "configure-failed",
+  "generatedAt": "2026-12-05T14:05:33Z",
+  "configure": {
+    "exit": 1,
+    "host": "aarch64-linux-gnu"
+  },
+  "detail": "# wine aarch64 cross-configure, 2026-12-05T14:05:33Z\n\n$ /home/runner/work/_temp/wine/src/configure --host=aarch64-linux-gnu --build=x86_64-linux-gnu --enable-win64 --without-x --without-freetype --without-gnutls --without-cups --without-dbus --without-sane --disable-tests\nchecking build system type... x86_64-pc-linux-gnu\nchecking host system type... aarch64-unknown-linux-gnu\nchecking for aarch64-linux-gnu-gcc... aarch64-linux-gnu-gcc\nchecking whether the C compiler works... yes\nchecking for C compiler default output file name... a.out\nchecking for suffix of executables... \nchecking whether we are cross compiling... yes\nchecking for suffix of object files... o\nchecking whether the compiler supports GNU C... yes\nchecking whether aarch64-linux-gnu-gcc accepts -g... yes\nchecking for aarch64-linux-gnu-gcc option to enable C11 features... none needed\nchecking for aarch64-linux-gnu-g++... aarch64-linux-gnu-g++\nchecking whether the compiler supports GNU C++... yes\nchecking whether aarch64-linux-gnu-g++ accepts -g... yes\nchecking for aarch64-linux-gnu-g++ option to enable C++11 features... none needed\nchecking for aarch64-linux-gnu-cpp... aarch64-linux-gnu-cpp\nchecking for aarch64-linux-gnu-ld... aarch64-linux-gnu-ld\nchecking for the directory containing the Wine tools... configure: error: you must use the --with-wine-tools option when cross-compiling.\n-- exit=1\n"
+}

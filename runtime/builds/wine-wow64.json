@@ -1,0 +1,87 @@
+{
+  "stage": "wow64",
+  "status": "built",
+  "generatedAt": "2026-12-05T13:48:04Z",
+  "host": {
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64"
+  },
+  "source": {
+    "downloaded": true,
+    "sha256": "b3edf134a5698d55bd210f11c3ae833c943abcece75810f6aa8cbd7a9f293ff7",
+    "expectedSha256": "b3edf134a5698d55bd210f11c3ae833c943abcece75810f6aa8cbd7a9f293ff7",
+    "matchesAudit": true,
+    "bytes": 51935194
+  },
+  "configure": {
+    "args": [
+      "--enable-win64",
+      "--enable-archs=i386",
+      "--without-x",
+      "--without-freetype",
+      "--without-gnutls",
+      "--without-pulse",
+      "--without-oss",
+      "--without-alsa",
+      "--without-cups",
+      "--without-dbus",
+      "--without-sane",
+      "--disable-tests"
+    ],
+    "mingw": "/usr/bin/i686-w64-mingw32-gcc",
+    "exit": 0
+  },
+  "wow64Declared": {
+    "enableWin64": false,
+    "i386InArchs": true
+  },
+  "build": {
+    "exit": 0
+  },
+  "artifacts": {
+    "wine": {
+      "sha256": "f6ae34e704fad5f9ad11ebd615b1deeb1a4e7913fe9677e2484be11de5f57461",
+      "bytes": 2456,
+      "file": "symbolic link to tools/winewrapper"
+    }
+  },
+  "pe32Modules": [
+    "dlls/acledit/i386-windows/acledit.dll",
+    "dlls/aclui/i386-windows/aclui.dll",
+    "dlls/activeds/i386-windows/activeds.dll",
+    "dlls/actxprxy/i386-windows/actxprxy.dll",
+    "dlls/adsldp/i386-windows/adsldp.dll",
+    "dlls/adsldpc/i386-windows/adsldpc.dll",
+    "dlls/advapi32/i386-windows/advapi32.dll",
+    "dlls/advpack/i386-windows/advpack.dll",
+    "dlls/amsi/i386-windows/amsi.dll",
+    "dlls/amstream/i386-windows/amstream.dll"
+  ],
+  "wow64Enabled": true,
+  "probe": {
+    "built": true,
+    "sha256": "564522aec87715aa68dfb184c5a7f2a881d62eb35edbe0fd76d1bab1b88b1036",
+    "bytes": 114973
+  },
+  "execution": {
+    "command": "/home/runner/work/_temp/wine/src/wine /home/runner/work/_temp/hello_x86.exe",
+    "environment": {
+      "WINEPREFIX": "/home/runner/work/_temp/wineprefix",
+      "WINEDEBUG": "-all",
+      "WINEDLLOVERRIDES": "mscoree,mshtml="
+    },
+    "stdout": "",
+    "stderr": "wine: created the configuration directory '/home/runner/work/_temp/wineprefix'\nwine: failed to open L\"C:\\\\windows\\\\system32\\\\wineboot.exe\": c0000135\nwine: failed to load /home/runner/work/_temp/wine/src/dlls/ntdll/ntdll.dll.so error c0000135\n",
+    "exitCode": 1,
+    "expectedExitCode": 42,
+    "missingExpectedLines": [
+      "arachnid-m1: hello from 32-bit x86",
+      "arachnid-m1: sum=5050",
+      "arachnid-m1: tick=nonzero",
+      "arachnid-m1: pointer=4 bytes",
+      "arachnid-m1: done"
+    ],
+    "elapsedSeconds": 0.0,
+    "peExecuted": false
+  }
+}

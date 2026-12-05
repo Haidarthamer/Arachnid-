@@ -1,7 +1,7 @@
 {
   "step": "pe-attempt",
   "status": "attempted",
-  "generatedAt": "2026-12-05T13:29:21Z",
+  "generatedAt": "2026-12-05T14:05:34Z",
   "runner": {
     "os": "ubuntu-latest (GitHub Actions)",
     "arch": "x86_64"
@@ -10,7 +10,7 @@
   "logTail": "== attempt 1: qemu-aarch64 + box64 + hello_x86.exe\n-- exit=2\n[\u001b[31mBOX64\u001b[0m] Error: Reading elf header of /home/runner/work/_temp/hello_x86.exe, Try to launch natively instead\n/home/runner/work/_temp/hello_x86.exe: 1: MZ\ufffd\u0003\u0004\ufffd\ufffd\ufffd@\ufffd\u000e\u001f\ufffd\u000e\ufffd: not found\n/home/runner/work/_temp/hello_x86.exe: 2: Syntax error: end of file unexpected (expecting \")\")\n== attempt 2: the runner's own loader\n-- exit=126\nscripts/build_runtime_arm64.sh: line 353: /home/runner/work/_temp/hello_x86.exe: cannot execute binary file: Exec format error\n== conclusion\nThe PE32 probe did not execute: neither Box64 nor the Linux loader accepts a PE image. Box64 loads ELF objects; the missing layer is a Windows API implementation (Wine) built for this platform. No compatibility status changes.\n",
   "probe": {
     "path": "/home/runner/work/_temp/hello_x86.exe",
-    "sha256": "a1e2287aa05bea036c51eb621583429e5616691b7cbf9617cf6969fb0c8ff17e"
+    "sha256": "564522aec87715aa68dfb184c5a7f2a881d62eb35edbe0fd76d1bab1b88b1036"
   },
   "attempts": [
     {
