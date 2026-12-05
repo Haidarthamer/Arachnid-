@@ -1,17 +1,17 @@
 {
   "step": "inputs",
   "status": "recorded",
-  "generatedAt": "2026-12-05T12:39:54Z",
+  "generatedAt": "2026-12-05T12:41:56Z",
   "runner": {
     "os": "ubuntu-latest (GitHub Actions)",
     "arch": "x86_64"
   },
   "log": "logs/inputs.log",
-  "logTail": "kernel: Linux runnervm5g69j 7.0.0-1020-azure #21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026 x86_64 GNU/Linux\ncmake: cmake version 4.5.1\nclang: Ubuntu clang version 21.1.8 (6ubuntu1)\nndk: /usr/local/lib/android/sdk/ndk/27.3.13750724 version=27.3.13750724\nmingw: \nqemu-aarch64: not installed\n",
+  "logTail": "kernel: Linux runnervm5g69j 7.0.0-1020-azure #21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026 x86_64 GNU/Linux\ncmake: cmake version 4.5.1\nclang: Ubuntu clang version 21.1.8 (6ubuntu1)\nndk: /usr/local/lib/android/sdk/ndk/27.3.13750724 version=27.3.13750724\nmingw: i686-w64-mingw32-gcc (GCC) 13-win32\nqemu-aarch64: /usr/bin/qemu-aarch64\n",
   "ndkVersion": "27.3.13750724",
   "ndkPath": "/usr/local/lib/android/sdk/ndk/27.3.13750724",
   "cmake": "cmake version 4.5.1",
   "clang": "Ubuntu clang version 21.1.8 (6ubuntu1)",
-  "mingw": "",
-  "qemu": ""
+  "mingw": "i686-w64-mingw32-gcc (GCC) 13-win32",
+  "qemu": "/usr/bin/qemu-aarch64"
 }
