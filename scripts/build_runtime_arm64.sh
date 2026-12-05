@@ -123,10 +123,19 @@ step_box64_linux() {
     run "extract" tar -xzf "${tarball}" -C "${src}" --strip-components=1 || {
         write_report "extract-failed" "{}"; return 1; }
 
+    local cc cxx
+    cc="$(command -v aarch64-linux-gnu-gcc || echo aarch64-linux-gnu-gcc)"
+    cxx="$(command -v aarch64-linux-gnu-g++ || echo aarch64-linux-gnu-g++)"
+    if [[ ! -x "${cc}" ]]; then
+        write_report "toolchain-missing" '{"reason": "aarch64-linux-gnu-gcc is not installed, so no ARM64 build can be attempted"}'
+        return 1
+    fi
+    log "cross compiler: ${cc} ($(${cc} --version | head -1))"
+
     run "configure (arm64 linux, dynarec)" cmake -S "${src}" -B "${src}/build-linux" \
         -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-        -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
-        -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
+        -DCMAKE_C_COMPILER="${cc}" \
+        -DCMAKE_CXX_COMPILER="${cxx}" \
         -DCMAKE_SYSTEM_NAME=Linux \
         -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
         -DARM_DYNAREC=ON \

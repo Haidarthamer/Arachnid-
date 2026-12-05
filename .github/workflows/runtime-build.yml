@@ -51,11 +51,24 @@ jobs:
             echo "apt-get update attempt $attempt failed" >> /tmp/apt.log
             sleep 10
           done
-          sudo apt-get install -y -qq --no-install-recommends \
-            cmake ninja-build file gcc-mingw-w64-i686 qemu-user-static \
-            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-arm64-cross >> /tmp/apt.log 2>&1
-          echo "install exit=$?" >> /tmp/apt.log
-          tail -40 /tmp/apt.log
+
+          # Installed one at a time: a single unavailable package (qemu-user-static
+          # is gone on this image) must not take the whole toolchain with it.
+          install_one() {
+            local pkg="$1"
+            echo "== $pkg" >> /tmp/apt.log
+            sudo apt-get install -y -qq --no-install-recommends "$pkg" >> /tmp/apt.log 2>&1
+            echo "-- $pkg exit=$?" >> /tmp/apt.log
+          }
+          for pkg in cmake ninja-build file python3 \
+                     gcc-mingw-w64-i686 \
+                     gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+                     libc6-arm64-cross libc6-dev-arm64-cross \
+                     qemu-user qemu-user-static qemu-user-binfmt; do
+            install_one "$pkg"
+          done
+
+          tail -25 /tmp/apt.log
           # Never fail here: a missing toolchain must show up as a named build
           # blocker in runtime/builds/, not as an unexplained red step.
           exit 0
@@ -92,10 +105,14 @@ jobs:
       - name: Attempt Box64 for Android arm64-v8a (NDK)
         id: box64_android
         continue-on-error: true
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
-          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "${ANDROID_NDK_HOME:-}" ] && [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then
+            export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME}"
+          fi
+          if [ -z "${ANDROID_NDK_HOME:-}" ] && [ -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" ]; then
+            export ANDROID_NDK_HOME="$(ls -d "${ANDROID_HOME}/ndk"/* | sort -V | tail -1)"
+          fi
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-unset}" >> "$GITHUB_STEP_SUMMARY"
           bash scripts/build_runtime_arm64.sh box64-android
 
       - name: Build the 32-bit x86 Windows test program
