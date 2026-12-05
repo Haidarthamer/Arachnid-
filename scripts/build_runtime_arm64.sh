@@ -281,15 +281,6 @@ PY
     write_report "built" "${extra}"
 }
 
-case "${STEP}" in
-    inputs) step_inputs ;;
-    box64-linux) step_box64_linux ;;
-    box64-android) step_box64_android ;;
-    testpe) step_testpe ;;
-    execute) step_execute ;;
-    *) echo "unknown step '${STEP}'" >&2; exit 2 ;;
-esac
-
 # Execute an x86-64 ELF through the ARM64 box64 build, under qemu-aarch64.
 # This is the translator half of M1: real x86 instructions executing on a real
 # ARM64 binary. It is a Linux environment, not Android, and the report says so.
@@ -328,3 +319,13 @@ step_execute() {
     write_report "execution-failed" "${extra}"
     return 1
 }
+
+case "${STEP}" in
+    inputs) step_inputs ;;
+    box64-linux) step_box64_linux ;;
+    box64-android) step_box64_android ;;
+    testpe) step_testpe ;;
+    execute) step_execute ;;
+    *) echo "unknown step '${STEP}'" >&2; exit 2 ;;
+esac
+
