@@ -27,7 +27,15 @@ It requires, in order, all of the following to be *observed*:
 
 ## Blockers, in dependency order
 
-### B1 — No x86→ARM64 translator that runs on Android (blocks M1 step 2)
+### B1 — Translator: build solved, device execution not (partially resolved)
+
+**Update 2026-12-05:** Box64 v0.4.4 now builds in CI for both targets and the
+arm64 Linux build **executes x86-64 code** (run `47521833141`, exit code 42,
+stdout captured in `runtime/builds/execute.json`). The Android NDK build also
+produces a real bionic `box64` ELF. What is still missing is execution *on a
+device*, and the Windows API layer below.
+
+Original blocker, kept for the record:
 
 | Fact | Evidence |
 | --- | --- |
@@ -43,7 +51,12 @@ the catalogue as a project-built artifact with provenance
 (`artifactKind: PROJECT_BUILD`). Until such a file exists, nothing can be
 translated.
 
-### B2 — No Wine that can be loaded inside an Android app (blocks M1 step 1)
+### B2 — No Wine that can be loaded inside an Android app (blocks M1 step 1) — **now the first blocker**
+
+This is the single reason a PE cannot run today. The translator works; there is
+nothing to translate *into* Windows APIs. See
+[`M1_EXECUTION_ARCHITECTURE.md`](M1_EXECUTION_ARCHITECTURE.md) for why this is a
+porting project (bionic + no `execve` from app data) rather than a download.
 
 | Fact | Evidence |
 | --- | --- |

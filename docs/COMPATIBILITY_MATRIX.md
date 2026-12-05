@@ -24,6 +24,10 @@ prediction.
 | PE32/PE32+ inspection | `UNIT_TESTED` | `pe_image.cpp` + host tests; used on real files only when a user imports one |
 | Safe archive extraction | `UNIT_TESTED` | traversal/symlink/bomb/overwrite tests; `.tar.gz` added with CRC-32/ISIZE, ustar + GNU long names, PAX refused |
 | ELF header inspection | `UNIT_TESTED` | `elf_image.cpp`; AArch64 vs x86-64, 4 KB vs 16 KB `PT_LOAD` alignment, truncated and non-ELF input |
+| ARM64 translator build (Box64 v0.4.4) | `INTEGRATION_TESTED` | ndk r27d + aarch64-linux-gnu builds in CI run `47521833141`; the arm64 Linux build executed an x86-64 program (exit 42, stdout captured) under qemu-aarch64 |
+| Android arm64 runtime binary in the APK | `NOT_IMPLEMENTED` | the NDK build succeeds, but the binary is not packaged and has never run on a device |
+| 32-bit x86 Windows PE execution | `BLOCKED` | no Windows API implementation exists for Android; Wine has no bionic build — see `docs/M1_EXECUTION_ARCHITECTURE.md` |
+| 32-bit x86 test program (`tests/win32`) | `UNIT_TESTED` | builds as PE32/i386 in CI with a recorded digest; **never executed** |
 | Component acquisition policy | `UNIT_TESTED` | allow-listed HTTPS hosts, mandatory measured SHA-256, 512 MiB cap, source archives refused, `DOWNLOADED` never equals verified |
 | Stack readiness preflight | `UNIT_TESTED` | per-component readiness from installed integrity + policy; cannot report ready while anything is unverified |
 | Component downloader (redirects, streaming digest, size cap) | `IMPLEMENTED` | code complete; **never executed**, because this environment cannot reach the release hosts |
