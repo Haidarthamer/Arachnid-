@@ -218,7 +218,10 @@ ARACHNID_TEST(pe_loader, refuses_images_it_cannot_map_correctly) {
     CHECK_FALSE(moveResult.hasValue());
     CHECK_TRUE(moveResult.error().code == ErrorCode::kUnsupported);
 
-    auto truncated = buildProbe({.length = 0x100});
+    // Built at full size, then cut: writing into a 0x100-byte vector at the
+    // section-table offsets would corrupt the heap before the loader ever saw it.
+    auto truncated = buildProbe({});
+    truncated.resize(0x100);
     const auto shortResult = win32::loadPe32Image(truncated, resolver);
     CHECK_FALSE(shortResult.hasValue());
 
