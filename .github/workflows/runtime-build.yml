@@ -1,0 +1,113 @@
+name: ARM64 runtime build (M1)
+
+# M1 asks for an actual ARM64 runtime, not a source archive labelled as one.
+#
+# This workflow tries, in order:
+#   1. record the toolchain it is working with,
+#   2. build Box64 for arm64 Linux and execute a real x86-64 program through it
+#      under qemu-aarch64 (the translator half of M1, on ARM64, not on Android),
+#   3. attempt the same build against the Android NDK for arm64-v8a,
+#   4. build the 32-bit x86 Windows test program and hash it.
+#
+# Every step writes runtime/builds/<step>.json plus a full log, and the job
+# commits them back. Failures are expected to be informative, not silent: a red
+# run still leaves the compiler output in the repository.
+
+on:
+  push:
+    paths:
+      - 'scripts/build_runtime_arm64.sh'
+      - 'scripts/execution_report.py'
+      - 'tests/win32/**'
+      - 'tests/linux/**'
+      - '.github/workflows/runtime-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: runtime-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  runtime:
+    name: Cross-build the ARM64 runtime and execute x86 code
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install cross toolchains
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            cmake ninja-build file \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-arm64-cross \
+            gcc-mingw-w64-i686 \
+            qemu-user-static
+
+      - name: Record toolchain inputs
+        run: bash scripts/build_runtime_arm64.sh inputs
+
+      - name: Build Box64 for arm64 Linux
+        id: box64_linux
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh box64-linux
+
+      - name: Execute an x86-64 program through Box64 on ARM64 (qemu)
+        id: execute
+        if: steps.box64_linux.outcome == 'success'
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh execute
+
+      - name: Attempt Box64 for Android arm64-v8a (NDK)
+        id: box64_android
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh box64-android
+
+      - name: Build the 32-bit x86 Windows test program
+        id: testpe
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh testpe
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "| Step | Status |"
+            echo "| --- | --- |"
+            for f in runtime/builds/*.json; do
+              [ -f "$f" ] || continue
+              name=$(basename "$f" .json)
+              status=$(python3 -c "import json,sys;print(json.load(open('$f'))['status'])")
+              echo "| $name | $status |"
+            done
+            echo
+            echo "Full logs: \`runtime/builds/logs/\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the build evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- runtime/builds; then
+            echo "No change in the build record."
+            exit 0
+          fi
+          git config user.name "arachnid-runtime[bot]"
+          git config user.email "arachnid-runtime@users.noreply.github.com"
+          git add runtime/builds
+          git commit -m "chore(runtime): record arm64 build and execution evidence [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
+
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-build-evidence
+          path: runtime/builds/
+          if-no-files-found: warn

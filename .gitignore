@@ -18,3 +18,4 @@ build/host-tests/
 # Local signing material must never be committed
 *.jks
 *.keystore
+runtime/builds/logs/
