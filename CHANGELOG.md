@@ -3,7 +3,7 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
-## [Unreleased]
+## [0.3.0] — 2026-12-05
 
 ### Added
 
