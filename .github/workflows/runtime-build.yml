@@ -63,9 +63,10 @@ jobs:
       - name: Record the toolchain installation
         if: always()
         run: |
+          mkdir -p runtime/builds
           python3 - <<'PY'
-          import json, time
-          text = open('/tmp/apt.log', errors='replace').read() if __import__('os').path.exists('/tmp/apt.log') else 'no apt log'
+          import json, os, time
+          text = open('/tmp/apt.log', errors='replace').read() if os.path.exists('/tmp/apt.log') else 'no apt log'
           json.dump({
               'step': 'apt',
               'status': 'recorded',
@@ -98,6 +99,7 @@ jobs:
           bash scripts/build_runtime_arm64.sh box64-android
 
       - name: Build the 32-bit x86 Windows test program
+        if: always()
         id: testpe
         continue-on-error: true
         run: bash scripts/build_runtime_arm64.sh testpe
