@@ -179,7 +179,7 @@ stages without a recorded attempt.
 
 ## 5. Phase 2 start: the launch planner now speaks the game's language
 
-Implemented on top of the validator (merge commit `1b6b5f2`, CI run
+Implemented on top of the validator (commit `ce85b99`, CI run
 `47510806611`):
 
 * `LaunchPlanner.plan(requirements, installation, steamRequired)` evaluates the

@@ -104,7 +104,8 @@ Two green runs are on record:
 | Milestone | Run | Tests |
 | --- | --- | --- |
 | `v0.1.0` release build (commit `8f72c0d`) | dispatch `47423840649` | 58 native, 40 JVM/Android (5 suites) |
-| Game-specific validation layer (commit `1b6b5f2`) | push `47510806611`, PR `47510810137` | 58 native, **55 JVM/Android (6 suites)** |
+| Game-specific validation layer (commit `ce85b99`) | push `47510806611`, PR `47510810137` | 58 native, **55 JVM/Android (6 suites)** |
+| Launch planner game gates (commit `630fc29`) | push `47511250927`, PR `47511255687` | 58 native, **60 JVM/Android (7 suites)** |
 
 Both runs also passed `scripts/verify_apk.sh` (required assets, arm64-v8a only,
 16 KB page alignment) and uploaded the APK artifact.

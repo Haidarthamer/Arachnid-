@@ -3,9 +3,11 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
-## [Unreleased]
+## [0.2.0] — 2026-12-04
 
-Game-specific layer (Phase 1 of the Spider-Man 2012 port).
+Game-specific layer: Phase 1 audit and the first compliance gates of the
+Spider-Man (2012) port. The title still does not run; the runtime components
+remain unbundled and unverified.
 
 ### Added
 
