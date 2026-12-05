@@ -1,0 +1,12 @@
+{
+  "step": "box64-android",
+  "status": "no-ndk",
+  "generatedAt": "2026-12-05T12:39:58Z",
+  "runner": {
+    "os": "ubuntu-latest (GitHub Actions)",
+    "arch": "x86_64"
+  },
+  "log": "logs/box64-android.log",
+  "logTail": "",
+  "reason": "ANDROID_NDK_HOME is unset or incomplete"
+}

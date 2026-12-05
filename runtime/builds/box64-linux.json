@@ -1,0 +1,12 @@
+{
+  "step": "box64-linux",
+  "status": "build-failed",
+  "generatedAt": "2026-12-05T12:39:58Z",
+  "runner": {
+    "os": "ubuntu-latest (GitHub Actions)",
+    "arch": "x86_64"
+  },
+  "log": "logs/box64-linux.log",
+  "logTail": "== download tag archive\n$ curl -fsSL --retry 3 -o /home/runner/work/_temp/box64.tar.gz https://codeload.github.com/ptitSeb/box64/tar.gz/refs/tags/v0.4.4\n-- download tag archive exit=0\narchive sha256: 99c6de4f509e46ab1de15df740d0e0ea338a7790efa3f67510dfbb975cc24029\n== extract\n$ tar -xzf /home/runner/work/_temp/box64.tar.gz -C /home/runner/work/_temp/box64 --strip-components=1\n-- extract exit=0\n== configure (arm64 linux, dynarec)\n$ cmake -S /home/runner/work/_temp/box64 -B /home/runner/work/_temp/box64/build-linux -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DARM_DYNAREC=ON -DNOGIT=ON\n-- Found Python3: /usr/bin/python3.14 (found suitable version \"3.14.4\", minimum required is \"3.7\") found components: Interpreter\n-- The C compiler identification is unknown\n-- The ASM compiler identification is unknown\n-- Didn't find assembler\nCMake Error at CMakeLists.txt:152 (project):\n  The CMAKE_C_COMPILER:\n\n    aarch64-linux-gnu-gcc\n\n  is not a full path and was not found in the PATH.\n\n  Tell CMake where to find the compiler by setting either the environment\n  variable \"CC\" or the CMake cache entry CMAKE_C_COMPILER to the full path to\n  the compiler, or to the compiler name if it is in the PATH.\n\n\nCMake Error at CMakeLists.txt:152 (project):\n  No CMAKE_ASM_COMPILER could be found.\n\n  Tell CMake where to find the compiler by setting either the environment\n  variable \"ASM\" or the CMake cache entry CMAKE_ASM_COMPILER to the full path\n  to the compiler, or to the compiler name if it is in the PATH.\n\n\n-- Configuring incomplete, errors occurred!\n-- configure (arm64 linux, dynarec) exit=1\n== build\n$ cmake --build /home/runner/work/_temp/box64/build-linux -j4\ngmake: Makefile: No such file or directory\ngmake: *** No rule to make target 'Makefile'.  Stop.\n-- build exit=2\n",
+  "reason": "box64 binary not produced"
+}

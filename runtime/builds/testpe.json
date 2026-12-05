@@ -1,0 +1,11 @@
+{
+  "step": "testpe",
+  "status": "compile-failed",
+  "generatedAt": "2026-12-05T12:39:58Z",
+  "runner": {
+    "os": "ubuntu-latest (GitHub Actions)",
+    "arch": "x86_64"
+  },
+  "log": "logs/testpe.log",
+  "logTail": "== compile with mingw (i686)\n$ i686-w64-mingw32-gcc -O2 -m32 -Wall -Wextra -Werror -o /home/runner/work/_temp/hello_x86.exe /home/runner/work/Arachnid-/Arachnid-/tests/win32/hello_x86.c\nscripts/build_runtime_arm64.sh: line 35: i686-w64-mingw32-gcc: command not found\n-- compile with mingw (i686) exit=127\n"
+}
