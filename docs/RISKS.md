@@ -30,10 +30,15 @@ anything without a trusted SHA-256, and it forbids inventing one.
 
 * **Consequence:** nothing can be launched today. This is the honest state, not
   an oversight.
-* **Mitigation:** curate a manifest from components whose licence permits
-  redistribution or whose official release page publishes digests (Wine, Box64,
-  FEX, DXVK all publish releases; licences are LGPL-2.1, MIT, MIT, Zlib). Each
-  entry needs a real digest computed from a real download, not a guess.
+* **Update (2026-12-05):** the catalogue was audited against the real release
+  APIs. Only **DXVK 3.2** is obtainable (18,662,088 B, digest published by GitHub).
+  Box64 publishes no ARM64 Android binary, FEX-2612 publishes no assets at all,
+  `wine-mirror/wine` has no releases, and Mesa ships no Android Vulkan binary.
+  See [COMPONENT_CATALOG.md](COMPONENT_CATALOG.md). So acquisition is implemented
+  and unit-tested, but it can only ever fetch one of the five components.
+* **Mitigation:** build Box64 from source with the NDK; decide the Wine path
+  deliberately (an in-process port, not a download). Each entry needs a real
+  digest from a real artifact, never a guess.
 * **Stop condition:** none — this is ordinary engineering work, but it must be
   done with real hashes.
 

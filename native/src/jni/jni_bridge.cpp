@@ -18,6 +18,8 @@
 #include <vector>
 
 #include "arachnid/archive/safe_extract.hpp"
+#include "arachnid/archive/tar_gz.hpp"
+#include "arachnid/elf/elf_image.hpp"
 #include "arachnid/archive/zip_archive.hpp"
 #include "arachnid/crypto/sha256.hpp"
 #include "arachnid/device/device_info.hpp"
@@ -207,6 +209,37 @@ JNIEXPORT jstring JNICALL Java_com_arachnid_runtime_nativebridge_NativeBridge_na
             return toJava(env, errorJson(arachnid::toString(report.error().code), report.error().detail));
         }
         return toJava(env, report->toJson());
+    } catch (const std::exception& exception) {
+        return toJava(env, exceptionJson(exception.what()));
+    } catch (...) {
+        return toJava(env, exceptionJson("unknown native exception"));
+    }
+}
+
+JNIEXPORT jstring JNICALL Java_com_arachnid_runtime_nativebridge_NativeBridge_nativeExtractTarGz(
+    JNIEnv* env, jclass, jstring archivePath, jstring destination, jboolean overwrite) {
+    try {
+        auto report = arachnid::archive::extractTarGz(fromJava(env, archivePath), fromJava(env, destination),
+                                                      {}, overwrite == JNI_TRUE);
+        if (!report) {
+            return toJava(env, errorJson(arachnid::toString(report.error().code), report.error().detail));
+        }
+        return toJava(env, report->toJson());
+    } catch (const std::exception& exception) {
+        return toJava(env, exceptionJson(exception.what()));
+    } catch (...) {
+        return toJava(env, exceptionJson("unknown native exception"));
+    }
+}
+
+JNIEXPORT jstring JNICALL Java_com_arachnid_runtime_nativebridge_NativeBridge_nativeInspectElfFile(
+    JNIEnv* env, jclass, jstring path) {
+    try {
+        auto inspection = arachnid::elf::inspectElfFile(fromJava(env, path));
+        if (!inspection) {
+            return toJava(env, errorJson(arachnid::toString(inspection.error().code), inspection.error().detail));
+        }
+        return toJava(env, inspection->toJson());
     } catch (const std::exception& exception) {
         return toJava(env, exceptionJson(exception.what()));
     } catch (...) {

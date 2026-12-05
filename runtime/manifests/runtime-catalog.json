@@ -1,7 +1,118 @@
 {
-  "generatedBy": "Arachnid runtime manifest",
-  "schemaVersion": 1,
+  "generatedBy": "Arachnid runtime manifest (schema 2: acquisition provenance)",
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05",
+  "notes": [
+    "Every digest in this file was read from an official release channel, not computed from a guess.",
+    "A digest proves the bytes are the ones the upstream project published. It does not prove the component works on Android, on Adreno, or with this game. That distinction is enforced by ComponentVerification in :core.",
+    "Components with acquisitionStatus OTHER_UNAVAILABLE are listed so the Runtime Manager can report the exact reason the game cannot start."
+  ],
   "components": [
+    {
+      "id": "dxvk-arm64",
+      "displayName": "DXVK (Direct3D 9 to Vulkan, x86 DLLs)",
+      "kind": "GRAPHICS_TRANSLATION",
+      "version": "3.2",
+      "architecture": "x86",
+      "license": "Zlib",
+      "homepage": "https://github.com/doitsujin/dxvk",
+      "sourceUrl": "https://github.com/doitsujin/dxvk/releases/tag/v3.2",
+      "downloadUrl": "https://github.com/doitsujin/dxvk/releases/download/v3.2/dxvk-3.2.tar.gz",
+      "archiveSha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
+      "archiveSizeBytes": 18662088,
+      "requiresComponents": [
+        "wine-wow64-arm64"
+      ],
+      "files": [],
+      "description": "D3D9/D3D10/D3D11 to Vulkan translation. The official release ships 32-bit and 64-bit Windows DLLs; the 32-bit d3d9.dll is what The Amazing Spider-Man (2012) needs, loaded inside the x86 Wine prefix and executed by the CPU translator. The archive is a .tar.gz, which the native extractor does not read, so installation is gated until a tar reader exists.",
+      "limitations": [
+        "Official builds are Windows DLLs, not Android shared objects; they are usable only inside the Wine prefix.",
+        "Requires a Wine build that exposes Vulkan (winevulkan) to the DLLs, which Arachnid does not have.",
+        "PCGamingWiki documents DXVK working with this title on x86 Windows. That is evidence for the D3D9 usage, not for Adreno.",
+        "The release is a .tar.gz; the extracted DLL digests are not recorded here because the archive was never downloaded by this project."
+      ],
+      "acquisition": {
+        "project": "doitsujin/dxvk",
+        "releaseTag": "v3.2",
+        "releaseCommit": "1011dd97474a1c8c2608f3466429e4df45b36b7c",
+        "releasedAt": "2026-11-26T16:01:07Z",
+        "artifactName": "dxvk-3.2.tar.gz",
+        "archiveFormat": "tar.gz",
+        "digestSource": "GitHub release API asset digest (sha256)",
+        "digestVerifiedLocally": false,
+        "acquisitionStatus": "AVAILABLE",
+        "androidArm64": "NOT_APPLICABLE",
+        "notes": "The only component in this catalogue with an official artifact, an official digest and a permissive licence."
+      }
+    },
+    {
+      "id": "box64-arm64",
+      "displayName": "Box64 (x86 to ARM64 translation)",
+      "kind": "CPU_TRANSLATION",
+      "version": "0.4.4",
+      "architecture": "arm64-v8a",
+      "license": "MIT",
+      "homepage": "https://github.com/ptitSeb/box64",
+      "sourceUrl": "https://github.com/ptitSeb/box64/tree/v0.4.4",
+      "downloadUrl": null,
+      "archiveSha256": null,
+      "archiveSizeBytes": 0,
+      "requiresComponents": [],
+      "files": [],
+      "description": "x86 and x86-64 to ARM64 translation. Box64 builds for Android, but the project's release assets are x86 library bundles, not an ARM64 Android binary, so there is nothing to download and verify.",
+      "limitations": [
+        "Release v0.4.4 publishes box64-bundle-x86-libs and box64-bundle-x86-pkgs: x86 program libraries for the guest, not the translator itself.",
+        "An Android ARM64 build must be produced from source (NDK toolchain) by this project before acquisition can be automated.",
+        "Running x86 code requires Android to permit executing translated code from the app; the existing execution probe records what the device actually allows."
+      ],
+      "acquisition": {
+        "project": "ptitSeb/box64",
+        "releaseTag": "v0.4.4",
+        "releaseCommit": "2f130fab1d6e1a4ee8a71dc60cfdfcc839ad192a",
+        "releasedAt": "2026-08-02T09:38:23Z",
+        "artifactName": "",
+        "archiveFormat": "",
+        "digestSource": "none: the release publishes no ARM64 Android binary",
+        "digestVerifiedLocally": false,
+        "acquisitionStatus": "SOURCE_BUILD_REQUIRED",
+        "androidArm64": "SOURCE_BUILD_REQUIRED",
+        "notes": "Tag and commit verified through the GitHub API; no downloadable artifact exists for this platform."
+      }
+    },
+    {
+      "id": "fex-arm64",
+      "displayName": "FEX-Emu (x86-64 to ARM64 translation)",
+      "kind": "CPU_TRANSLATION",
+      "version": "FEX-2612",
+      "architecture": "arm64-v8a",
+      "license": "MIT",
+      "homepage": "https://github.com/FEX-Emu/FEX",
+      "sourceUrl": "https://github.com/FEX-Emu/FEX/tree/FEX-2612",
+      "downloadUrl": null,
+      "archiveSha256": null,
+      "archiveSizeBytes": 0,
+      "requiresComponents": [],
+      "files": [],
+      "description": "Alternative x86-64 translator. The FEX-2612 release publishes no binary assets at all, and FEX targets Linux rather than Android bionic, so it is not an acquisition candidate.",
+      "limitations": [
+        "No release assets: the release entry carries notes and a tag only.",
+        "Targets Linux user space; Android needs bionic-specific work that this project has not done.",
+        "FEX translates x86-64 primarily; The Amazing Spider-Man (2012) is 32-bit x86, which is Box64's or Wine's WoW64 territory."
+      ],
+      "acquisition": {
+        "project": "FEX-Emu/FEX",
+        "releaseTag": "FEX-2612",
+        "releaseCommit": "76adaa0f69d5534cd4d6978983d3a165ae39242c",
+        "releasedAt": "2026-12-04T23:24:24Z",
+        "artifactName": "",
+        "archiveFormat": "",
+        "digestSource": "none: the release publishes no binary assets",
+        "digestVerifiedLocally": false,
+        "acquisitionStatus": "NO_RELEASE_ARTIFACT",
+        "androidArm64": "NOT_PACKAGED",
+        "notes": "Checked with the GitHub API on 2026-12-05: assets length 0."
+      }
+    },
     {
       "id": "wine-wow64-arm64",
       "displayName": "Wine with WoW64 (ARM64)",
@@ -16,57 +127,30 @@
       "archiveSizeBytes": 0,
       "requiresComponents": [],
       "files": [],
-      "description": "Windows API compatibility layer. Arachnid ships no Wine binaries and no Wine source. A build must be produced or obtained by the user, then imported with a package manifest that records its SHA-256.",
+      "description": "Windows API compatibility layer. Wine is published through WineHQ's GitLab and its own mirrors; there is no official GitHub release with an ARM64 Android artifact, and the GitHub mirror (wine-mirror/wine) publishes zero releases.",
       "limitations": [
-        "No verified ARM64 Wine/WoW64 build is published by this project.",
-        "Android rejects execve() of files in app-writable storage, so Wine has to be packaged and loaded in-process rather than executed as a program.",
-        "The component is listed so the Runtime Manager can report its true state (absent) instead of pretending it exists."
-      ]
-    },
-    {
-      "id": "box64-arm64",
-      "displayName": "Box64 (x86-64 to ARM64 translation)",
-      "kind": "CPU_TRANSLATION",
-      "version": "0.0.0-unbundled",
-      "architecture": "arm64-v8a",
-      "license": "MIT",
-      "homepage": "https://github.com/ptitSeb/box64",
-      "sourceUrl": "https://github.com/ptitSeb/box64",
-      "downloadUrl": null,
-      "archiveSha256": null,
-      "archiveSizeBytes": 0,
-      "requiresComponents": [],
-      "files": [],
-      "description": "Dynamic binary translator used to run x86 and x86-64 Windows code on ARM64. Not bundled: no ARM64 Android build with a verified digest is recorded in this repository, and conventional box64 is a standalone ELF executable that Android will not execute from app storage.",
-      "limitations": [
-        "Standalone box64 ELF binaries cannot be executed from app-writable storage on modern Android.",
-        "An integration must embed the translator in-process or package it inside the APK native library directory.",
-        "No benchmark numbers are published here until such an integration exists."
-      ]
-    },
-    {
-      "id": "dxvk-arm64",
-      "displayName": "DXVK (Direct3D 9/10/11 to Vulkan)",
-      "kind": "GRAPHICS_TRANSLATION",
-      "version": "0.0.0-unbundled",
-      "architecture": "arm64-v8a",
-      "license": "Zlib",
-      "homepage": "https://github.com/doitsujin/dxvk",
-      "sourceUrl": "https://github.com/doitsujin/dxvk",
-      "downloadUrl": null,
-      "archiveSha256": null,
-      "archiveSizeBytes": 0,
-      "requiresComponents": ["wine-wow64-arm64"],
-      "files": [],
-      "description": "Translates Direct3D 8/9/10/11 calls into Vulkan. DXVK is a set of Windows PE DLLs (d3d9.dll, d3d11.dll, dxgi.dll) that must be placed inside the Wine prefix, so it cannot be installed before a Wine prefix exists.",
-      "limitations": [
-        "Requires a working Wine prefix; installation is therefore blocked until Wine is present.",
-        "DXVK is Zlib licensed, so bundling a build is possible, but only with a recorded digest that this repository does not have."
-      ]
+        "No official prebuilt binary for Android exists, from WineHQ or from this project.",
+        "The GitHub mirror has no releases (checked 2026-12-05), so no digest can be recorded from an official channel reachable here.",
+        "Android rejects execve() of app-storage binaries, so a Wine build has to be packaged and loaded in-process rather than executed.",
+        "Winlator ships its own Wine build inside a single 157 MB APK (v11.2.0, sha256 ea5c81bf...). Extracting components out of a packaged application is not a legitimate acquisition path, so it is not used."
+      ],
+      "acquisition": {
+        "project": "winehq/wine",
+        "releaseTag": "",
+        "releaseCommit": "",
+        "releasedAt": "",
+        "artifactName": "",
+        "archiveFormat": "",
+        "digestSource": "none: no official ARM64 Android artifact",
+        "digestVerifiedLocally": false,
+        "acquisitionStatus": "NO_OFFICIAL_ANDROID_BUILD",
+        "androidArm64": "SOURCE_BUILD_REQUIRED",
+        "notes": "This is the component that blocks every launch attempt."
+      }
     },
     {
       "id": "turnip-adreno",
-      "displayName": "Mesa Turnip Vulkan driver (Adreno, optional)",
+      "displayName": "Mesa Turnip Vulkan driver (Adreno)",
       "kind": "VULKAN_DRIVER",
       "version": "0.0.0-unbundled",
       "architecture": "arm64-v8a",
@@ -78,12 +162,25 @@
       "archiveSizeBytes": 0,
       "requiresComponents": [],
       "files": [],
-      "description": "Alternative userspace Vulkan driver for Adreno GPUs. The OEM driver is the baseline; Turnip is only worth considering when it fixes a specific defect, and it cannot be installed as a system driver without a supported mechanism.",
+      "description": "Open-source Adreno Vulkan driver. Mesa does not publish Android vulkan.<driver>.so binaries, and loading a custom driver requires either root or a per-app driver mechanism the stock system does not offer.",
       "limitations": [
-        "Replacing a system Vulkan driver on a production Android device is not supported without root or a vendor mechanism.",
-        "Turnip is not universally faster than the OEM driver; no benchmark is claimed here.",
-        "It must never be offered on non-Adreno hardware."
-      ]
+        "No official Android binary artifact; Mesa's release channel is source.",
+        "Replacing the system Vulkan driver on a retail device needs root, which this project does not require.",
+        "The stock Adreno 750 driver may be sufficient; the Vulkan probe reports exactly which features it exposes."
+      ],
+      "acquisition": {
+        "project": "mesa/mesa (turnip)",
+        "releaseTag": "",
+        "releaseCommit": "",
+        "releasedAt": "",
+        "artifactName": "",
+        "archiveFormat": "",
+        "digestSource": "none: no official Android binary artifact",
+        "digestVerifiedLocally": false,
+        "acquisitionStatus": "NO_OFFICIAL_ANDROID_BUILD",
+        "androidArm64": "SOURCE_BUILD_REQUIRED",
+        "notes": "Only needed if the probe shows the stock driver lacks required features."
+      }
     }
   ]
 }

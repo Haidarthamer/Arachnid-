@@ -28,6 +28,8 @@ import com.arachnid.core.InstallAction
 import com.arachnid.core.IntegrityState
 import com.arachnid.runtime.data.ArachnidController
 import com.arachnid.runtime.ui.components.KeyValueRow
+import com.arachnid.core.DownloadDecision
+import com.arachnid.core.InstallPhase
 import com.arachnid.runtime.ui.components.SectionCard
 import com.arachnid.runtime.ui.components.StatusChip
 import com.arachnid.runtime.ui.components.Tone
@@ -41,6 +43,7 @@ fun RuntimeScreen(controller: ArachnidController) {
     val installed by controller.installed.collectAsStateWithLifecycle()
     val problems by controller.catalogProblems.collectAsStateWithLifecycle()
     val busy by controller.busyMessage.collectAsStateWithLifecycle()
+    val acquisitions by controller.acquisitions.collectAsStateWithLifecycle()
     val status by controller.statusMessage.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pendingComponent by remember { mutableStateOf<String?>(null) }
@@ -121,6 +124,56 @@ fun RuntimeScreen(controller: ArachnidController) {
                 if (plan.blockingReason.isNotBlank()) {
                     KeyValueRow("Reason", plan.blockingReason, tone = Tone.WARNING)
                 }
+                val acquisition = component.acquisition
+                if (acquisition != null) {
+                    KeyValueRow("Upstream", "${acquisition.project} ${acquisition.releaseTag}".trim())
+                    KeyValueRow("Artifact", acquisition.artifactName.ifBlank { "none published" })
+                    KeyValueRow("Digest source", acquisition.digestSource)
+                    KeyValueRow("Android ARM64", acquisition.androidArm64.ifBlank { "not stated" })
+                    KeyValueRow("Obtainable", acquisition.acquisitionStatus.label)
+                }
+                val decision = controller.decisionFor(component)
+                val record = acquisitions[component.id]
+                if (record != null) {
+                    KeyValueRow(
+                        "Acquisition",
+                        record.phase.label,
+                        tone = when (record.phase) {
+                            InstallPhase.COMMITTED -> Tone.SUCCESS
+                            InstallPhase.DIGEST_REJECTED, InstallPhase.SELF_TEST_FAILED, InstallPhase.ROLLED_BACK -> Tone.ERROR
+                            else -> Tone.WARNING
+                        },
+                    )
+                    if (record.detail.isNotBlank()) {
+                        KeyValueRow("Acquisition detail", record.detail.take(240))
+                    }
+                    if (record.observedBytes > 0) {
+                        KeyValueRow("Downloaded", formatBytes(record.observedBytes))
+                    }
+                }
+                when (decision) {
+                    is DownloadDecision.Allowed -> {
+                        OutlinedButton(
+                            onClick = { controller.acquireComponent(component.id) },
+                            enabled = busy == null,
+                        ) {
+                            Text("Download and verify")
+                        }
+                        Text(
+                            "This fetches ${decision.artifactName} from ${com.arachnid.core.AcquisitionPolicy.hostOf(decision.url)}, " +
+                                "checks its SHA-256 against the manifest, extracts it, and only marks it verified if " +
+                                "the extracted files pass the self-test.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ArachnidTextMuted,
+                        )
+                    }
+
+                    is DownloadDecision.Refused -> Text(
+                        decision.reason,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ArachnidTextMuted,
+                    )
+                }
                 if (installedState != null) {
                     KeyValueRow("Integrity detail", installedState.detail)
                     KeyValueRow("Installed size", formatBytes(installedState.sizeBytes))
@@ -145,9 +198,9 @@ fun RuntimeScreen(controller: ArachnidController) {
                 }
                 if (plan.action == InstallAction.BLOCKED || component.downloadUrl == null) {
                     Text(
-                        "No verified download source is recorded for this component, so there is nothing to fetch. " +
-                            "Supply a package file you obtained yourself; Arachnid will compute its digest and only " +
-                            "install it when the manifest value matches.",
+                        "No downloadable artifact is recorded, so there is nothing to fetch. Supply a package file " +
+                            "you obtained yourself; Arachnid computes its digest and only installs it when the " +
+                            "manifest value matches.",
                         style = MaterialTheme.typography.labelSmall,
                         color = ArachnidTextMuted,
                     )

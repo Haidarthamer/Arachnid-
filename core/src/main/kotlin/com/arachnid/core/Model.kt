@@ -195,6 +195,8 @@ data class RuntimeComponentManifest(
     val files: List<ComponentFile> = emptyList(),
     val description: String = "",
     val limitations: List<String> = emptyList(),
+    /** Where the artifact comes from and whether it can be obtained at all. */
+    val acquisition: AcquisitionProvenance? = null,
 ) {
     val hasVerifiableDownload: Boolean
         get() = !downloadUrl.isNullOrBlank() && !archiveSha256.isNullOrBlank() && archiveSha256!!.matches(SHA256_REGEX)

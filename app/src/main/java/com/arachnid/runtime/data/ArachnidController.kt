@@ -2,7 +2,16 @@ package com.arachnid.runtime.data
 
 import android.app.Application
 import android.net.Uri
+import com.arachnid.core.AcquisitionPolicy
 import com.arachnid.core.ArachnidJson
+import com.arachnid.core.ComponentSelfTests
+import com.arachnid.core.DownloadDecision
+import com.arachnid.core.InstallPhase
+import com.arachnid.core.InstallRecord
+import com.arachnid.core.InstallTransaction
+import com.arachnid.core.SelfTestFacts
+import com.arachnid.core.SelfTestPlan
+import com.arachnid.core.SelfTestResult
 import com.arachnid.core.AppSettings
 import com.arachnid.core.CompatibilityRules
 import com.arachnid.core.CompatibilityStatus
@@ -713,6 +722,230 @@ class ArachnidController(private val application: Application) {
 
     fun logCompatibility(record: String) {
         logs.info("Compatibility", record)
+    }
+
+    // ---- runtime component acquisition ------------------------------------
+
+    private val acquisitionStore = JsonStore(File(stateDir, "acquisitions.json"))
+    private val componentsDir = File(runtimeDir, "components")
+    private val downloadsDir = File(runtimeDir, "downloads")
+
+    private val _acquisitions = MutableStateFlow(
+        acquisitionStore.read(
+            MapSerializer(String.serializer(), InstallRecord.serializer()),
+            emptyMap(),
+        ),
+    )
+
+    /** Per-component install transactions, including rejected and rolled-back ones. */
+    val acquisitions: StateFlow<Map<String, InstallRecord>> = _acquisitions.asStateFlow()
+
+    fun decisionFor(component: RuntimeComponentManifest): DownloadDecision = AcquisitionPolicy.decide(component)
+
+    /**
+     * Downloads, verifies, extracts, self-tests and only then commits a
+     * component. Any failure leaves the previous install untouched and the
+     * record explains what happened.
+     */
+    fun acquireComponent(componentId: String) {
+        val component = _catalog.value.components.firstOrNull { it.id == componentId }
+        if (component == null) {
+            logs.warn("Acquire", "unknown component '$componentId'")
+            return
+        }
+        val decision = AcquisitionPolicy.decide(component)
+        if (decision is DownloadDecision.Refused) {
+            logs.warn("Acquire", "refused ${component.id}: ${decision.reason}")
+            _statusMessage.value = "Cannot download ${component.displayName}: ${decision.reason}"
+            return
+        }
+        val allowed = decision as DownloadDecision.Allowed
+        _busyMessage.value = "Downloading ${component.displayName}"
+        _statusMessage.value = "Downloading ${allowed.artifactName}…"
+        scope.launch {
+            var record = InstallTransaction.begin(
+                componentId = component.id,
+                version = component.version,
+                decision = allowed,
+                previousVersion = _installed.value.firstOrNull { it.id == component.id }?.version,
+            )
+            record = record.copy(phase = InstallPhase.DOWNLOADING)
+            publishAcquisition(record)
+
+            val artifact = File(downloadsDir, allowed.artifactName)
+            val outcome = ComponentDownloader.download(
+                url = allowed.url,
+                target = artifact,
+                maxBytes = allowed.expectedBytes.coerceAtLeast(1),
+            ) { bytes ->
+                publishAcquisition(record.copy(phase = InstallPhase.DOWNLOADING, observedBytes = bytes))
+            }
+
+            when (outcome) {
+                is ComponentDownloader.Outcome.Failure -> {
+                    record = InstallTransaction.afterDownload(record, "", 0).copy(
+                        phase = InstallPhase.DIGEST_REJECTED,
+                        detail = "${outcome.code}: ${outcome.detail}",
+                    )
+                    publishAcquisition(record)
+                    _busyMessage.value = null
+                    _statusMessage.value = "Download failed: ${outcome.detail}"
+                    logs.error("Acquire", "${component.id}: ${outcome.code} ${outcome.detail}")
+                    return@launch
+                }
+
+                is ComponentDownloader.Outcome.Success -> {
+                    record = InstallTransaction.afterDownload(record, outcome.sha256, outcome.bytes)
+                    publishAcquisition(record)
+                    if (record.phase != InstallPhase.DOWNLOADED) {
+                        artifact.delete()
+                        _busyMessage.value = null
+                        _statusMessage.value = "Rejected: the artifact did not match the manifest digest."
+                        logs.error("Acquire", "${component.id}: ${record.detail}")
+                        return@launch
+                    }
+                    record = extractedAndTested(component, record, artifact)
+                    publishAcquisition(record)
+                    artifact.delete()
+                    _busyMessage.value = null
+                    _statusMessage.value = if (record.phase == InstallPhase.COMMITTED) {
+                        "${component.displayName} installed and verified."
+                    } else {
+                        "${component.displayName}: ${record.detail}"
+                    }
+                    logs.info("Acquire", "${component.id}: ${record.phase.name} ${record.detail}")
+                }
+            }
+        }
+    }
+
+    private fun publishAcquisition(record: InstallRecord) {
+        _acquisitions.value = _acquisitions.value + (record.componentId to record)
+        acquisitionStore.write(
+            MapSerializer(String.serializer(), InstallRecord.serializer()),
+            _acquisitions.value,
+        )
+    }
+
+    private fun extractedAndTested(
+        component: RuntimeComponentManifest,
+        downloadRecord: InstallRecord,
+        artifact: File,
+    ): InstallRecord {
+        val staging = File(componentsDir, "${component.id}.staging")
+        staging.deleteRecursively()
+        if (!staging.mkdirs()) {
+            return InstallTransaction.rolledBack(downloadRecord, "The staging directory could not be created.")
+        }
+
+        val format = component.acquisition?.archiveFormat.orEmpty()
+        val extractionDetail = when (format) {
+            "tar.gz" -> when (val extraction = NativeBridge.extractTarGz(artifact.path, staging.path, true)) {
+                is NativeBridge.NativeResult.Failure ->
+                    return InstallTransaction.rolledBack(downloadRecord, "Extraction failed: ${extraction.detail}")
+
+                is NativeBridge.NativeResult.Success -> {
+                    if (!extraction.value.ok || extraction.value.files.isEmpty()) {
+                        return InstallTransaction.rolledBack(
+                            downloadRecord,
+                            "Extraction produced no files: ${extraction.value.errorDetail.ifBlank { "empty archive" }}",
+                        )
+                    }
+                    "Extracted ${extraction.value.files.size} file(s), ${extraction.value.totalBytes} bytes."
+                }
+            }
+
+            else -> return InstallTransaction.rolledBack(
+                downloadRecord,
+                "The artifact format '$format' has no extractor in this build.",
+            )
+        }
+
+        var record = InstallTransaction.extracted(downloadRecord, extractionDetail)
+        val results = ComponentSelfTests.planFor(component).map { plan -> runSelfTest(staging, plan) }
+        val passed = ComponentSelfTests.allPassed(results)
+        val detail = results.joinToString("; ") { result -> result.detail }
+        record = InstallTransaction.selfTested(record, passed, detail)
+        if (!passed) {
+            staging.deleteRecursively()
+            return InstallTransaction.rolledBack(record, "Self-test failed: ${record.detail}")
+        }
+
+        // Commit: keep exactly one previous install for rollback.
+        val finalDir = File(componentsDir, component.id)
+        val previousDir = File(componentsDir, "${component.id}.previous")
+        if (finalDir.exists()) {
+            previousDir.deleteRecursively()
+            if (!finalDir.renameTo(previousDir)) {
+                staging.deleteRecursively()
+                return InstallTransaction.rolledBack(record, "The existing install could not be moved aside.")
+            }
+        }
+        if (!staging.renameTo(finalDir)) {
+            if (previousDir.exists()) previousDir.renameTo(finalDir)
+            return InstallTransaction.rolledBack(record, "The verified files could not be moved into place.")
+        }
+
+        val fileCount = finalDir.walkTopDown().count { it.isFile }
+        val sizeBytes = finalDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        upsertInstalled(
+            InstalledComponent(
+                id = component.id,
+                version = component.version,
+                installedAtEpochMillis = System.currentTimeMillis(),
+                integrity = InstallTransaction.integrity(record),
+                detail = detail.take(400),
+                sizeBytes = sizeBytes,
+                fileCount = fileCount,
+            ),
+        )
+        return record
+    }
+
+    private fun runSelfTest(root: File, plan: SelfTestPlan): SelfTestResult {
+        val target = File(root, plan.relativePath)
+        if (!target.isFile) {
+            return SelfTestResult(plan, false, "${plan.relativePath} is missing from the extracted artifact.")
+        }
+        return when (plan.kind) {
+            com.arachnid.core.SelfTestKind.PE_X86_DLL -> when (val inspected = NativeBridge.inspectExecutableFile(target.path)) {
+                is NativeBridge.NativeResult.Failure -> ComponentSelfTests.evaluate(
+                    plan,
+                    SelfTestFacts(relativePath = plan.relativePath, inspectorError = inspected.detail),
+                )
+
+                is NativeBridge.NativeResult.Success -> ComponentSelfTests.evaluate(
+                    plan,
+                    SelfTestFacts(
+                        relativePath = plan.relativePath,
+                        peMachineCode = inspected.value.machineCode,
+                        peIsDll = inspected.value.isDll,
+                    ),
+                )
+            }
+
+            com.arachnid.core.SelfTestKind.ELF_AARCH64 -> when (val inspected = NativeBridge.inspectElfFile(target.path)) {
+                is NativeBridge.NativeResult.Failure -> ComponentSelfTests.evaluate(
+                    plan,
+                    SelfTestFacts(relativePath = plan.relativePath, inspectorError = inspected.detail),
+                )
+
+                is NativeBridge.NativeResult.Success -> ComponentSelfTests.evaluate(
+                    plan,
+                    SelfTestFacts(
+                        relativePath = plan.relativePath,
+                        elfMachine = inspected.value.machine,
+                        elfIs64Bit = inspected.value.is64Bit,
+                    ),
+                )
+            }
+
+            com.arachnid.core.SelfTestKind.VERSION_OUTPUT -> SelfTestResult(
+                plan,
+                false,
+                "Version execution is not available in this build, so ${plan.relativePath} cannot be proven.",
+            )
+        }
     }
 
     // ---- game-specific installation validation ---------------------------

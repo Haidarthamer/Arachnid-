@@ -26,7 +26,9 @@ object RuntimeValidator {
      */
     fun validate(catalog: RuntimeCatalog): List<String> {
         val problems = mutableListOf<String>()
-        if (catalog.schemaVersion != 1) {
+        // Schema 1 is the original catalogue; schema 2 adds acquisition
+        // provenance. Both describe the same component list.
+        if (catalog.schemaVersion !in 1..2) {
             problems += "Unsupported manifest schema version ${catalog.schemaVersion}."
         }
         if (catalog.components.isEmpty()) problems += "Manifest contains no components."
@@ -36,6 +38,7 @@ object RuntimeValidator {
             if (!ids.add(component.id)) problems += "Duplicate component id '${component.id}'."
             if (component.version.isBlank()) problems += "Component '${component.id}' has no version."
             if (component.files.isEmpty()) problems += "Component '${component.id}' declares no files to verify."
+            problems += AcquisitionPolicy.provenanceProblems(component)
             if (!component.downloadUrl.isNullOrBlank() && !component.hasVerifiableDownload) {
                 problems += "Component '${component.id}' has a download URL but no valid SHA-256; it must not be downloaded."
             }

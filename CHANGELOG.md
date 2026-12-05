@@ -3,6 +3,38 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [Unreleased]
+
+### Added
+
+- Native `.tar.gz` reader (`tar_gz.cpp`): gzip CRC-32/ISIZE verification, POSIX
+  ustar and GNU long-name support, PAX refused, entry paths routed through the
+  existing archive path policy. Nine host tests; native suite is now 72 tests.
+- Native ELF inspector (`elf_image.cpp`): class, machine, type, entry point,
+  `PT_LOAD` minimum alignment and the 16 KB page-size check. Five host tests.
+- JNI `nativeInspectElfFile` (13 entry points) and `NativeBridge.inspectElfFile`.
+- `Acquisition` domain layer: provenance, allow-listed HTTPS policy, mandatory
+  SHA-256, 512 MiB cap, `InstallTransaction` with `DIGEST_REJECTED`,
+  `SELF_TEST_FAILED` and `ROLLED_BACK` that keep the previous version, and
+  per-component self-tests (PE32 i386 for DXVK, AArch64 ELF for the rest).
+- `ComponentDownloader`: hand-followed redirects, host re-checked per hop,
+  streaming digest, `.part` staging, size cap, short-read detection.
+- Runtime screen shows upstream project, artifact, digest source, acquisition
+  state and a "Download and verify" action **only** for components with a real
+  published artifact.
+- [docs/COMPONENT_CATALOG.md](docs/COMPONENT_CATALOG.md): what exists upstream,
+  with sizes and digests, and why four of five components cannot be acquired.
+
+### Changed
+
+- Runtime catalogue is schema 2 with acquisition provenance per component; schema 1
+  entries remain readable (they simply have no acquisition data).
+
+### Not claimed
+
+The game still does not run. No component has been downloaded, extracted or
+launched inside Arachnid, and no screenshot or frame exists.
+
 ## [0.2.0] — 2026-12-04
 
 Game-specific layer: Phase 1 audit and the first compliance gates of the

@@ -1,6 +1,7 @@
 package com.arachnid.runtime.nativebridge
 
 import com.arachnid.core.ArachnidJson
+import com.arachnid.core.ElfInspection
 import com.arachnid.core.ExecCapability
 import com.arachnid.core.ExtractReport
 import com.arachnid.core.IntegrityReport
@@ -41,6 +42,8 @@ object NativeBridge {
     private external fun nativeRunProcess(requestJson: String): String
     private external fun nativeProbeExecCapability(directory: String, appWritable: Boolean): String
     private external fun nativeExtractArchive(archivePath: String, destination: String, overwrite: Boolean): String
+    private external fun nativeExtractTarGz(archivePath: String, destination: String, overwrite: Boolean): String
+    private external fun nativeInspectElfFile(path: String): String
     private external fun nativeVerifyIntegrity(root: String, manifestJson: String): String
     private external fun nativeSha256File(path: String): String
     private external fun nativeSanitizeArchivePath(path: String): String
@@ -110,6 +113,14 @@ object NativeBridge {
 
     fun extractArchive(archivePath: String, destination: String, overwrite: Boolean): NativeResult<ExtractReport> =
         guarded { nativeExtractArchive(archivePath, destination, overwrite) }.flatMap { decode<ExtractReport>(it) }
+
+    /** Extracts a .tar.gz artifact (used for upstream release archives such as DXVK). */
+    fun extractTarGz(archivePath: String, destination: String, overwrite: Boolean = false): NativeResult<ExtractReport> =
+        guarded { nativeExtractTarGz(archivePath, destination, overwrite) }.flatMap { decode<ExtractReport>(it) }
+
+    /** Reads an ELF header so an ARM64 binary can be proven ARM64 before it is installed. */
+    fun inspectElfFile(path: String): NativeResult<ElfInspection> =
+        guarded { nativeInspectElfFile(path) }.flatMap { decode<ElfInspection>(it) }
 
     fun verifyIntegrity(root: String, manifestJson: String): NativeResult<IntegrityReport> =
         guarded { nativeVerifyIntegrity(root, manifestJson) }.flatMap { decode<IntegrityReport>(it) }

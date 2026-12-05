@@ -20,15 +20,20 @@ prediction.
 
 | Component | State | Evidence / blocking reason |
 | --- | --- | --- |
-| Native core build (C++20, NDK 27) | `UNIT_TESTED` | 58 host tests; APK packages `libarachnid_native.so` (CI run `47427413694`) |
+| Native core build (C++20, NDK 27) | `UNIT_TESTED` | 72 host tests locally (`scripts/build_host_tests.sh`); APK packages `libarachnid_native.so` (CI run `47427413694`) |
 | PE32/PE32+ inspection | `UNIT_TESTED` | `pe_image.cpp` + host tests; used on real files only when a user imports one |
-| Safe archive extraction | `UNIT_TESTED` | traversal/symlink/bomb/overwrite tests |
+| Safe archive extraction | `UNIT_TESTED` | traversal/symlink/bomb/overwrite tests; `.tar.gz` added with CRC-32/ISIZE, ustar + GNU long names, PAX refused |
+| ELF header inspection | `UNIT_TESTED` | `elf_image.cpp`; AArch64 vs x86-64, 4 KB vs 16 KB `PT_LOAD` alignment, truncated and non-ELF input |
+| Component acquisition policy | `UNIT_TESTED` | allow-listed HTTPS hosts, mandatory SHA-256, 512 MiB cap, `DOWNLOADED` never equals verified |
+| Component downloader (redirects, streaming digest, size cap) | `IMPLEMENTED` | code complete; **never executed**, because this environment cannot reach the release hosts |
+| DXVK 3.2 acquisition | `IMPLEMENTED` | catalogue row carries the real published digest; the first on-device download is the actual test |
+| Box64 / FEX / Wine / Turnip acquisition | `BLOCKED` | no ARM64 Android artifact published — see `COMPONENT_CATALOG.md` |
 | SHA-256 | `UNIT_TESTED` | NIST vectors in host tests |
 | Device / CPU / memory / storage probe | `IMPLEMENTED` | compiles and runs on device only; **no device result recorded yet** |
 | Vulkan capability probe | `IMPLEMENTED` | compiles for arm64; `VK_KHR_swapchain`/maintenance1/queue checks unit-tested at the rules level; **never executed on Adreno 750** |
 | Process manager (posix_spawn, pipes, timeouts) | `UNIT_TESTED` | host tests; working-directory override returns `UNSUPPORTED` below API 34 |
 | Android W^X execution probe | `IMPLEMENTED` | code path exists; result on Android 16 unknown |
-| JNI bridge (11 JSON functions) | `IMPLEMENTED` | compiled into the APK and called by the app at startup; no device log captured yet, so it is not promoted |
+| JNI bridge (13 JSON functions) | `IMPLEMENTED` | compiled into the APK and called by the app at startup; no device log captured yet, so it is not promoted |
 
 ## Game-specific layer (this phase)
 

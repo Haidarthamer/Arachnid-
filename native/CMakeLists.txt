@@ -18,6 +18,8 @@ set(ARCHNID_CORE_SOURCES
     src/archive/deflate.cpp
     src/archive/zip_archive.cpp
     src/archive/safe_extract.cpp
+    src/archive/tar_gz.cpp
+    src/elf/elf_image.cpp
     src/process/process_manager.cpp
     src/device/proc_parsing.cpp
     src/device/device_info.cpp
