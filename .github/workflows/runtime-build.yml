@@ -21,6 +21,7 @@ on:
       - 'tests/win32/**'
       - 'tests/linux/**'
       - 'scripts/pe_attempt_report.py'
+      - 'scripts/build_wine.py'
       - '.github/workflows/runtime-build.yml'
   workflow_dispatch:
 
@@ -35,7 +36,7 @@ jobs:
   runtime:
     name: Cross-build the ARM64 runtime and execute x86 code
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,6 +122,21 @@ jobs:
         id: testpe
         continue-on-error: true
         run: bash scripts/build_runtime_arm64.sh testpe
+
+      - name: Build Wine 10.0 with WoW64 and run the PE32 probe under it
+        id: wine
+        if: always()
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends \
+            bison flex pkg-config gettext libtool autoconf > /dev/null 2>&1 || true
+          python3 scripts/build_wine.py wow64
+
+      - name: Cross-configure Wine for aarch64 and record what is missing
+        id: wine_cross
+        if: always()
+        continue-on-error: true
+        run: python3 scripts/build_wine.py cross
 
       - name: Attempt to execute the PE32 probe through the translator
         id: pe_attempt
