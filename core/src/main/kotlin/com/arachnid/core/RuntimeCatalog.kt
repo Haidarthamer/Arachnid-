@@ -26,9 +26,10 @@ object RuntimeValidator {
      */
     fun validate(catalog: RuntimeCatalog): List<String> {
         val problems = mutableListOf<String>()
-        // Schema 1 is the original catalogue; schema 2 adds acquisition
-        // provenance. Both describe the same component list.
-        if (catalog.schemaVersion !in 1..2) {
+        // Schema 1 is the original catalogue, 2 adds acquisition provenance,
+        // 3 adds digests measured from downloaded artifacts. All describe the
+        // same component list.
+        if (catalog.schemaVersion !in 1..3) {
             problems += "Unsupported manifest schema version ${catalog.schemaVersion}."
         }
         if (catalog.components.isEmpty()) problems += "Manifest contains no components."

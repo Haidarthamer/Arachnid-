@@ -28,6 +28,8 @@ import com.arachnid.core.InstallAction
 import com.arachnid.core.IntegrityState
 import com.arachnid.runtime.data.ArachnidController
 import com.arachnid.runtime.ui.components.KeyValueRow
+import com.arachnid.core.ArtifactKind
+import com.arachnid.core.ComponentReadiness
 import com.arachnid.core.DownloadDecision
 import com.arachnid.core.InstallPhase
 import com.arachnid.runtime.ui.components.SectionCard
@@ -76,6 +78,39 @@ fun RuntimeScreen(controller: ArachnidController) {
             style = MaterialTheme.typography.bodyMedium,
             color = ArachnidTextMuted,
         )
+
+        val readiness = controller.stackReadiness()
+        SectionCard(
+            title = "Runtime stack",
+            subtitle = if (readiness.ready) {
+                "Every component the chosen approach needs is installed and verified."
+            } else {
+                "The stack cannot start a game yet: ${readiness.blockers.size} component(s) are not verified."
+            },
+        ) {
+            readiness.components.forEach { report ->
+                KeyValueRow(
+                    report.displayName,
+                    report.readiness.label,
+                    tone = when (report.readiness) {
+                        ComponentReadiness.VERIFIED -> Tone.SUCCESS
+                        ComponentReadiness.ACQUIRABLE, ComponentReadiness.INSTALLED_UNVERIFIED -> Tone.WARNING
+                        else -> Tone.ERROR
+                    },
+                )
+                Text(
+                    report.detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ArachnidTextMuted,
+                )
+            }
+            Text(
+                "A downloaded component is not a working stack. Readiness is computed per component from the " +
+                    "installed digest and self-test, and it stays false until every required piece is verified.",
+                style = MaterialTheme.typography.labelSmall,
+                color = ArachnidTextMuted,
+            )
+        }
 
         if (problems.isNotEmpty()) {
             SectionCard(title = "Manifest problems", subtitle = "These block parts of the runtime manager.") {
@@ -129,6 +164,30 @@ fun RuntimeScreen(controller: ArachnidController) {
                     KeyValueRow("Upstream", "${acquisition.project} ${acquisition.releaseTag}".trim())
                     KeyValueRow("Artifact", acquisition.artifactName.ifBlank { "none published" })
                     KeyValueRow("Digest source", acquisition.digestSource)
+                    KeyValueRow(
+                        "Artifact kind",
+                        when (acquisition.artifactKind) {
+                            ArtifactKind.RELEASE_BINARY -> "Release binary"
+                            ArtifactKind.SOURCE_ARCHIVE -> "Source archive (not installable)"
+                            ArtifactKind.NONE -> "Nothing published"
+                        },
+                        tone = if (acquisition.artifactKind == ArtifactKind.RELEASE_BINARY) Tone.SUCCESS else Tone.WARNING,
+                    )
+                    if (acquisition.verifiedSha256.isNotBlank()) {
+                        KeyValueRow("Measured digest", acquisition.verifiedSha256.take(16) + "…")
+                        KeyValueRow("Measured size", formatBytes(acquisition.verifiedBytes))
+                        KeyValueRow(
+                            "Measured by",
+                            acquisition.verifiedBy.ifBlank { "not recorded" } +
+                                if (acquisition.verificationRun.isNotBlank()) " (run ${acquisition.verificationRun})" else "",
+                        )
+                        KeyValueRow("Audit result", acquisition.auditStatus.ifBlank { "not recorded" })
+                    } else {
+                        KeyValueRow("Measured digest", "never downloaded, so never measured", tone = Tone.WARNING)
+                    }
+                    if (acquisition.licenseFiles.isNotEmpty()) {
+                        KeyValueRow("Licence file", acquisition.licenseFiles.first())
+                    }
                     KeyValueRow("Android ARM64", acquisition.androidArm64.ifBlank { "not stated" })
                     KeyValueRow("Obtainable", acquisition.acquisitionStatus.label)
                 }

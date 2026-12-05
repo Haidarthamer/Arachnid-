@@ -26,6 +26,19 @@ enum class AcquisitionStatus(val label: String) {
     UNAVAILABLE("Not obtainable"),
 }
 
+/** What kind of artifact a catalogue entry points at. */
+@Serializable
+enum class ArtifactKind {
+    /** A release archive that can be installed after extraction and self-test. */
+    RELEASE_BINARY,
+
+    /** A git tag archive: buildable input, never installable as a runtime component. */
+    SOURCE_ARCHIVE,
+
+    /** Nothing is published for this component. */
+    NONE,
+}
+
 @Serializable
 data class AcquisitionProvenance(
     val project: String = "",
@@ -36,6 +49,22 @@ data class AcquisitionProvenance(
     val archiveFormat: String = "",
     val digestSource: String = "",
     val digestVerifiedLocally: Boolean = false,
+    /** What the artifact is, which decides whether it can be installed at all. */
+    val artifactKind: ArtifactKind = ArtifactKind.NONE,
+    /** SHA-256 measured from bytes this project actually downloaded. Empty until measured. */
+    val verifiedSha256: String = "",
+    /** Size of the bytes that were hashed. */
+    val verifiedBytes: Long = 0,
+    /** When the measurement happened, ISO-8601. */
+    val verifiedAt: String = "",
+    /** What performed the measurement, with a run id when it was CI. */
+    val verifiedBy: String = "",
+    val verificationRun: String = "",
+    /** Outcome of the audit for this artifact, e.g. MATCHED_PUBLISHED_DIGEST. */
+    val auditStatus: String = "",
+    /** Licence files found inside the archive itself, not just the release page. */
+    val licenseFiles: List<String> = emptyList(),
+    val sourceUrl: String? = null,
     val acquisitionStatus: AcquisitionStatus = AcquisitionStatus.UNAVAILABLE,
     val androidArm64: String = "",
     val notes: String = "",
@@ -96,8 +125,24 @@ object AcquisitionPolicy {
                     if (acquisition.notes.isNotBlank()) " — ${acquisition.notes}" else "",
             )
         }
+        if (acquisition != null && acquisition.artifactKind == ArtifactKind.SOURCE_ARCHIVE) {
+            return DownloadDecision.Refused(
+                id,
+                "${component.displayName} is published as a source archive only" +
+                    (if (acquisition.verifiedSha256.isNotBlank()) " (measured digest ${acquisition.verifiedSha256.take(12)}…)" else "") +
+                    ". A source build has to be produced for Android, so there is nothing to install.",
+            )
+        }
         val url = component.downloadUrl
             ?: return DownloadDecision.Refused(id, "The manifest publishes no download URL for ${component.displayName}.")
+        val verified = acquisition?.verifiedSha256.orEmpty()
+        if (!isSha256(verified)) {
+            return DownloadDecision.Refused(
+                id,
+                "No digest has been measured for ${component.displayName} from a downloaded artifact, " +
+                    "so the download could not be checked. A copy of a release page is not a measurement.",
+            )
+        }
         if (!url.startsWith("https://", ignoreCase = true)) {
             return DownloadDecision.Refused(id, "Refusing a non-HTTPS artifact URL: $url")
         }
@@ -115,6 +160,21 @@ object AcquisitionPolicy {
                 id,
                 "No SHA-256 is recorded for ${component.displayName}, so the download could not be verified. " +
                     "Arachnid does not install unverifiable components.",
+            )
+        }
+        if (verified.lowercase() != expected.lowercase()) {
+            return DownloadDecision.Refused(
+                id,
+                "The measured digest of ${component.displayName} ($verified) disagrees with the manifest " +
+                    "($expected). One of them is wrong, so neither is trusted.",
+            )
+        }
+        val measuredBytes = acquisition?.verifiedBytes ?: 0L
+        if (measuredBytes > 0 && measuredBytes != component.archiveSizeBytes) {
+            return DownloadDecision.Refused(
+                id,
+                "The measured size of ${component.displayName} ($measuredBytes bytes) disagrees with the " +
+                    "manifest (${component.archiveSizeBytes} bytes).",
             )
         }
         val expectedBytes = component.archiveSizeBytes
@@ -151,6 +211,19 @@ object AcquisitionPolicy {
         }
         if (acquisition.project.isBlank()) problems += "${component.id}: the upstream project is not recorded."
         if (acquisition.digestSource.isBlank()) problems += "${component.id}: the digest source is not recorded."
+        if (acquisition.artifactKind != ArtifactKind.NONE && !isSha256(acquisition.verifiedSha256)) {
+            problems += "${component.id}: the artifact digest was never measured from a download."
+        }
+        if (acquisition.acquisitionStatus == AcquisitionStatus.AVAILABLE &&
+            acquisition.artifactKind != ArtifactKind.RELEASE_BINARY
+        ) {
+            problems += "${component.id}: marked AVAILABLE but its artifact is ${acquisition.artifactKind.name}."
+        }
+        if (acquisition.artifactKind == ArtifactKind.SOURCE_ARCHIVE &&
+            (component.downloadUrl != null || component.archiveSha256 != null)
+        ) {
+            problems += "${component.id}: a source archive must not be presented as an installable download."
+        }
         if (acquisition.acquisitionStatus == AcquisitionStatus.AVAILABLE) {
             if (!isSha256(component.archiveSha256)) {
                 problems += "${component.id}: marked AVAILABLE but carries no SHA-256."
@@ -458,4 +531,112 @@ data class ElfInspection(
     val programHeaderCount: Int = 0,
     val minimumLoadAlignment: Long = 0,
     val meets16kPageRequirement: Boolean = false,
+)
+
+/** Whether one component of the chosen stack is usable right now. */
+@Serializable
+enum class ComponentReadiness(val label: String) {
+    VERIFIED("Installed and verified"),
+    INSTALLED_UNVERIFIED("Installed, not verified"),
+    ACQUIRABLE("Available to download"),
+    SOURCE_ONLY("Source only; must be built"),
+    NOT_ACQUIRABLE("Not obtainable"),
+    ABSENT("Not installed"),
+}
+
+@Serializable
+data class ComponentReadinessReport(
+    val componentId: String,
+    val displayName: String,
+    val readiness: ComponentReadiness,
+    val detail: String,
+)
+
+/**
+ * Per-component readiness for the stack the chosen approach needs.
+ *
+ * This exists so "dependencies available" is computed from evidence per
+ * component rather than declared. It cannot say yes unless every required
+ * component is installed *and* verified, which today is impossible.
+ */
+@Serializable
+data class StackReadiness(
+    val components: List<ComponentReadinessReport> = emptyList(),
+    val ready: Boolean = false,
+    val blockers: List<String> = emptyList(),
+)
+
+object RuntimeStackPreflight {
+
+    /** The stack Approach B + C needs, in dependency order. */
+    val APPROACH_B_C_STACK = listOf("wine-wow64-arm64", "box64-arm64", "dxvk-arm64")
+
+    fun assess(
+        catalog: RuntimeCatalog,
+        installed: List<InstalledComponent>,
+        stack: List<String> = APPROACH_B_C_STACK,
+    ): StackReadiness {
+        val byId = catalog.components.associateBy { it.id }
+        val reports = stack.mapNotNull { id ->
+            val component = byId[id] ?: return@mapNotNull null
+            val install = installed.firstOrNull { it.id == id }
+            val provenance = component.acquisition
+            val decision = AcquisitionPolicy.decide(component)
+            val (readiness, detail) = when {
+                install != null && install.integrity == IntegrityState.VERIFIED ->
+                    ComponentReadiness.VERIFIED to "Version ${install.version}, digest and self-test recorded."
+
+                install != null -> ComponentReadiness.INSTALLED_UNVERIFIED to
+                    "${install.detail.ifBlank { "The installed files were never verified." }}"
+
+                decision is DownloadDecision.Allowed -> ComponentReadiness.ACQUIRABLE to
+                    "Can be downloaded and verified from ${AcquisitionPolicy.hostOf(decision.url)}."
+
+                provenance?.artifactKind == ArtifactKind.SOURCE_ARCHIVE -> ComponentReadiness.SOURCE_ONLY to
+                    "Only a source archive exists (${provenance.verifiedBytes} bytes measured); it has to be " +
+                        "built for Android before it can be installed."
+
+                else -> ComponentReadiness.NOT_ACQUIRABLE to (decision as? DownloadDecision.Refused)?.reason
+                    ?.take(200) ?: "Nothing is published for this component."
+            }
+            ComponentReadinessReport(id, component.displayName, readiness, detail)
+        }
+        val blockers = reports
+            .filter { it.readiness != ComponentReadiness.VERIFIED }
+            .map { "${it.displayName}: ${it.readiness.label}" }
+        return StackReadiness(
+            components = reports,
+            ready = reports.isNotEmpty() && reports.all { it.readiness == ComponentReadiness.VERIFIED },
+            blockers = blockers,
+        )
+    }
+}
+
+/** One artifact as recorded by scripts/audit_components.py. */
+@Serializable
+data class AuditArtifact(
+    val componentId: String,
+    val kind: String = "",
+    val project: String = "",
+    val releaseTag: String = "",
+    val releaseCommit: String = "",
+    val url: String = "",
+    val license: String = "",
+    val status: String = "",
+    val bytes: Long = 0,
+    val sha256: String = "",
+    val expectedSha256: String = "",
+    val licenceFiles: List<String> = emptyList(),
+    val licenceHeader: String = "",
+    val detail: String = "",
+)
+
+/** The whole audit record: digests measured from downloaded bytes, with a timestamp. */
+@Serializable
+data class ComponentAuditRecord(
+    val schemaVersion: Int = 1,
+    val generatedAt: String = "",
+    val generatedBy: String = "",
+    val note: String = "",
+    val artifacts: List<AuditArtifact> = emptyList(),
 )

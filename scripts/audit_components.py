@@ -59,8 +59,11 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
-def licence_entries(path: Path) -> list[str]:
-    """Names of licence-ish members inside a tar archive, without extracting it."""
+LICENCE_LEAVES = {"license", "license.txt", "license.md", "copying", "copying.txt", "notice"}
+
+
+def archive_listing(path: Path) -> list[str] | None:
+    """Member names inside a tar archive, without extracting it."""
     try:
         listing = subprocess.run(
             ["tar", "-tzf", str(path)],
@@ -70,18 +73,33 @@ def licence_entries(path: Path) -> list[str]:
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        return []
+        return None
     if listing.returncode != 0:
-        return []
+        return None
+    return [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+
+
+def licence_entries(members: list[str]) -> list[str]:
     wanted = []
-    for line in listing.stdout.splitlines():
-        name = line.strip()
-        leaf = name.rsplit("/", 1)[-1].lower()
-        if leaf in {"license", "license.txt", "license.md", "copying", "copying.txt", "notice"}:
+    for name in members:
+        if name.rsplit("/", 1)[-1].lower() in LICENCE_LEAVES:
             wanted.append(name)
         if len(wanted) >= 6:
             break
     return wanted
+
+
+def notable_members(members: list[str]) -> list[str]:
+    """DLLs and licence files: what a runtime component actually contains."""
+    notable = []
+    for name in members:
+        leaf = name.rsplit("/", 1)[-1]
+        lowered = leaf.lower()
+        if lowered.endswith(".dll") or lowered in LICENCE_LEAVES:
+            notable.append(name)
+        if len(notable) >= 12:
+            break
+    return notable
 
 
 def licence_text(path: Path, member: str) -> str:
@@ -145,15 +163,19 @@ def audit_one(entry: dict, workdir: Path) -> dict:
         return result
 
     digest = sha256_of(target)
+    listing = archive_listing(target) or []
+    licences = licence_entries(listing)
     result.update(
         {
             "bytes": size,
             "sha256": digest,
-            "licenceFiles": licence_entries(target),
+            "entryCount": len(listing),
+            "licenceFiles": licences,
+            "notableMembers": notable_members(listing),
             "status": "DOWNLOADED",
         }
     )
-    members = result["licenceFiles"]
+    members = licences
     if members:
         result["licenceHeader"] = licence_text(target, members[0])
 

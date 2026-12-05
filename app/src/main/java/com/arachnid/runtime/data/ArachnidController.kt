@@ -3,6 +3,8 @@ package com.arachnid.runtime.data
 import android.app.Application
 import android.net.Uri
 import com.arachnid.core.AcquisitionPolicy
+import com.arachnid.core.RuntimeStackPreflight
+import com.arachnid.core.StackReadiness
 import com.arachnid.core.ArachnidJson
 import com.arachnid.core.ComponentSelfTests
 import com.arachnid.core.DownloadDecision
@@ -741,6 +743,10 @@ class ArachnidController(private val application: Application) {
     val acquisitions: StateFlow<Map<String, InstallRecord>> = _acquisitions.asStateFlow()
 
     fun decisionFor(component: RuntimeComponentManifest): DownloadDecision = AcquisitionPolicy.decide(component)
+
+    /** Per-component readiness of the stack Approach B + C needs, computed from evidence. */
+    fun stackReadiness(): StackReadiness =
+        RuntimeStackPreflight.assess(_catalog.value, _installed.value)
 
     /**
      * Downloads, verifies, extracts, self-tests and only then commits a

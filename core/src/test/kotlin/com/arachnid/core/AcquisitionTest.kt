@@ -29,6 +29,13 @@ class AcquisitionTest {
             artifactName = "dxvk-3.2.tar.gz",
             archiveFormat = "tar.gz",
             digestSource = "GitHub release API asset digest (sha256)",
+            digestVerifiedLocally = true,
+            artifactKind = ArtifactKind.RELEASE_BINARY,
+            verifiedSha256 = digestA,
+            verifiedBytes = 18_662_088,
+            verifiedAt = "2026-12-05T11:41:55Z",
+            verifiedBy = "scripts/audit_components.py (test)",
+            auditStatus = "MATCHED_PUBLISHED_DIGEST",
             acquisitionStatus = AcquisitionStatus.AVAILABLE,
         ),
     ) = RuntimeComponentManifest(
@@ -115,6 +122,65 @@ class AcquisitionTest {
         val reason = (decision as DownloadDecision.Refused).reason
         assertTrue(reason.contains("No official Android artifact"))
         assertTrue(reason.contains("No official ARM64 Android artifact"))
+    }
+
+    @Test
+    fun `refuses an artifact whose digest was never measured`() {
+        val unmeasured = component(
+            acquisition = AcquisitionProvenance(
+                project = "doitsujin/dxvk",
+                digestSource = "release page",
+                artifactKind = ArtifactKind.RELEASE_BINARY,
+                verifiedSha256 = "",
+                verifiedBytes = 0,
+                acquisitionStatus = AcquisitionStatus.AVAILABLE,
+            ),
+        )
+        val decision = AcquisitionPolicy.decide(unmeasured)
+        assertTrue(decision is DownloadDecision.Refused)
+        assertTrue((decision as DownloadDecision.Refused).reason.contains("never been measured"))
+    }
+
+    @Test
+    fun `refuses when the measured digest disagrees with the manifest`() {
+        val tampered = component(
+            acquisition = AcquisitionProvenance(
+                project = "doitsujin/dxvk",
+                digestSource = "audit",
+                artifactKind = ArtifactKind.RELEASE_BINARY,
+                verifiedSha256 = "c".repeat(64),
+                verifiedBytes = 18_662_088,
+                acquisitionStatus = AcquisitionStatus.AVAILABLE,
+            ),
+        )
+        val decision = AcquisitionPolicy.decide(tampered)
+        assertTrue(decision is DownloadDecision.Refused)
+        assertTrue((decision as DownloadDecision.Refused).reason.contains("disagrees"))
+    }
+
+    @Test
+    fun `a source archive is never installed as a runtime component`() {
+        val sourceOnly = component(
+            downloadUrl = null,
+            archiveSha = null,
+            size = 0,
+            kind = RuntimeComponentKind.CPU_TRANSLATION,
+            acquisition = AcquisitionProvenance(
+                project = "ptitSeb/box64",
+                releaseTag = "v0.4.4",
+                digestSource = "measured by scripts/audit_components.py",
+                artifactKind = ArtifactKind.SOURCE_ARCHIVE,
+                verifiedSha256 = "d".repeat(64),
+                verifiedBytes = 19_670_099,
+                verifiedBy = "scripts/audit_components.py",
+                acquisitionStatus = AcquisitionStatus.SOURCE_BUILD_REQUIRED,
+            ),
+        )
+        val decision = AcquisitionPolicy.decide(sourceOnly)
+        assertTrue(decision is DownloadDecision.Refused)
+        val reason = (decision as DownloadDecision.Refused).reason
+        assertTrue(reason.contains("source archive only"))
+        assertTrue(reason.contains("has to be produced for Android"))
     }
 
     @Test
@@ -259,11 +325,25 @@ class AcquisitionTest {
         val file = File("../runtime/manifests/runtime-catalog.json")
         assumeTrue(file.isFile, "The bundled catalogue is not reachable from this working directory.")
         val catalog = ArachnidJson.decodeFromString(RuntimeCatalog.serializer(), file.readText())
-        assertEquals(2, catalog.schemaVersion)
+        assertEquals(3, catalog.schemaVersion)
         assertTrue(catalog.components.size >= 4)
 
         val problems = RuntimeValidator.validate(catalog).filterNot { it.contains("declares no files") }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+
+        // Every digest in the catalogue must have been measured by an audit run.
+        catalog.components.forEach { entry ->
+            val acquisition = entry.acquisition ?: return@forEach
+            if (acquisition.artifactKind != ArtifactKind.NONE) {
+                assertTrue(
+                    AcquisitionPolicy.isSha256(acquisition.verifiedSha256),
+                    "${entry.id} carries no measured digest",
+                )
+                assertEquals(64, acquisition.verifiedSha256.length)
+                assertTrue(acquisition.verifiedAt.isNotBlank(), "${entry.id} does not say when it was measured")
+                assertTrue(acquisition.verifiedBy.isNotBlank(), "${entry.id} does not say who measured it")
+            }
+        }
 
         val dxvk = catalog.components.first { it.id == "dxvk-arm64" }
         val decision = AcquisitionPolicy.decide(dxvk)
@@ -273,6 +353,9 @@ class AcquisitionTest {
         assertTrue(dxvk.acquisition?.digestSource?.isNotBlank() == true)
         assertFalse(dxvk.acquisition?.digestVerifiedLocally ?: true)
 
+        assertEquals(ArtifactKind.RELEASE_BINARY, dxvk.acquisition?.artifactKind)
+        assertEquals("MATCHED_PUBLISHED_DIGEST", dxvk.acquisition?.auditStatus)
+
         val blocked = catalog.components.filter { it.id != "dxvk-arm64" }
         blocked.forEach { entry ->
             assertTrue(
@@ -281,5 +364,65 @@ class AcquisitionTest {
             )
             assertTrue(entry.downloadUrl == null, "${entry.id} must not publish a URL")
         }
+    }
+
+    @Test
+    fun `the audit record and the catalogue agree on every artifact`() {
+        val auditFile = File("../runtime/manifests/component-audit.json")
+        val catalogFile = File("../runtime/manifests/runtime-catalog.json")
+        assumeTrue(auditFile.isFile && catalogFile.isFile, "The manifests are not reachable from this working directory.")
+
+        val audit = ArachnidJson.decodeFromString(ComponentAuditRecord.serializer(), auditFile.readText())
+        val catalog = ArachnidJson.decodeFromString(RuntimeCatalog.serializer(), catalogFile.readText())
+        assertTrue(audit.artifacts.isNotEmpty())
+
+        val catalogById = catalog.components.associateBy { it.id }
+        var checked = 0
+        for (artifact in audit.artifacts) {
+            if (artifact.sha256.isBlank()) continue
+            val component = catalogById[artifact.componentId]
+            assertNotNull(component, "audit records ${artifact.componentId}, which the catalogue does not list")
+            val acquisition = component!!.acquisition
+            assertNotNull(acquisition, "${artifact.componentId} has no provenance")
+            assertEquals(
+                artifact.sha256,
+                acquisition!!.verifiedSha256,
+                "${artifact.componentId}: the catalogue digest is not the one the audit measured",
+            )
+            assertEquals(artifact.bytes, acquisition.verifiedBytes)
+            if (artifact.expectedSha256.isNotBlank()) {
+                assertEquals(
+                    artifact.expectedSha256.lowercase(),
+                    artifact.sha256.lowercase(),
+                    "${artifact.componentId}: the published digest and the downloaded bytes disagree",
+                )
+            }
+            checked++
+        }
+        assertTrue(checked >= 4, "expected at least four measured artifacts, checked $checked")
+    }
+
+    @Test
+    fun `the stack is not ready while any component is unverified`() {
+        val catalog = ArachnidJson.decodeFromString(RuntimeCatalog.serializer(), File("../runtime/manifests/runtime-catalog.json").readText())
+        val empty = RuntimeStackPreflight.assess(catalog, installed = emptyList())
+        assertFalse(empty.ready)
+        assertEquals(3, empty.components.size)
+        assertTrue(empty.blockers.any { it.contains("Wine") })
+        assertTrue(empty.components.all { it.readiness != ComponentReadiness.VERIFIED })
+        assertTrue(empty.components.any { it.readiness == ComponentReadiness.ACQUIRABLE })
+
+        val allVerified = empty.components.map { report ->
+            InstalledComponent(
+                id = report.componentId,
+                version = "test",
+                installedAtEpochMillis = 0L,
+                integrity = IntegrityState.VERIFIED,
+                detail = "test",
+            )
+        }
+        val ready = RuntimeStackPreflight.assess(catalog, allVerified)
+        assertTrue(ready.ready)
+        assertTrue(ready.blockers.isEmpty())
     }
 }
