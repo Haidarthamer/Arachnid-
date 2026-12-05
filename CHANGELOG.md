@@ -17,6 +17,15 @@ First beta build with container management. Experimental; no PE has executed.
 - `ArachnidController.importRootfs`, `initializeContainer`, `diagnoseExecutable`
   (maps a PE and reports unresolvable imports via the native loader).
 
+### Released
+
+| Item | Value |
+| --- | --- |
+| File | `app-debug.apk`, 59,144,854 bytes |
+| SHA-256 | `2572948b4cc1c8402a8d7367a55adb1ff4704b804a1e06f60942915083a62b4f` |
+| Built from | commit `af7c72d`, workflow run `47534276115` |
+| Release | `v1.0.0-beta.1` |
+
 ### Honest status
 
 - No rootfs is bundled or redistributed: Arachnid does not ship a Linux userland.

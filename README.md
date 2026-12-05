@@ -58,7 +58,9 @@ first.
 ## Download
 
 A debug-signed APK is attached to
-[release `v0.4.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.4.0)
+[release `v1.0.0-beta.1`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v1.0.0-beta.1)
+(beta: container import, initialisation and preflight — experimental, no PE has executed),
+to [`v0.4.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.4.0)
 (measured component acquisition) and to the earlier
 [`v0.3.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.3.0),
 [`v0.2.0`](https://github.com/Haidarthamer/Arachnid-/releases/tag/v0.2.0) and
