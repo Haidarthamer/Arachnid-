@@ -1,15 +1,15 @@
 {
   "step": "testpe",
   "status": "built",
-  "generatedAt": "2026-12-05T12:48:14Z",
+  "generatedAt": "2026-12-05T12:59:44Z",
   "runner": {
     "os": "ubuntu-latest (GitHub Actions)",
     "arch": "x86_64"
   },
   "log": "logs/testpe.log",
-  "logTail": "== compile with mingw (i686)\n$ i686-w64-mingw32-gcc -O2 -m32 -Wall -Wextra -Werror -o /home/runner/work/_temp/hello_x86.exe /home/runner/work/Arachnid-/Arachnid-/tests/win32/hello_x86.c\n-- compile with mingw (i686) exit=0\ntest PE: 09291130efdd473864dafe8341b9bf774f8a1304323d5df7e7b0f5145d938a08 114973 PE32 executable for MS Windows 4.00 (console), Intel i386, 16 sections\n",
+  "logTail": "== compile with mingw (i686)\n$ i686-w64-mingw32-gcc -O2 -m32 -Wall -Wextra -Werror -o /home/runner/work/_temp/hello_x86.exe /home/runner/work/Arachnid-/Arachnid-/tests/win32/hello_x86.c\n-- compile with mingw (i686) exit=0\ntest PE: 0a501a67828bdcc9135eaf035c42167bf353b48c0a11d313f75b075fcf70c0d6 114973 PE32 executable for MS Windows 4.00 (console), Intel i386, 16 sections\n",
   "artifact": {
-    "sha256": "09291130efdd473864dafe8341b9bf774f8a1304323d5df7e7b0f5145d938a08",
+    "sha256": "0a501a67828bdcc9135eaf035c42167bf353b48c0a11d313f75b075fcf70c0d6",
     "bytes": 114973,
     "file": "PE32 executable for MS Windows 4.00 (console), Intel i386, 16 sections",
     "abi": "x86 (PE32)"

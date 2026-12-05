@@ -1,0 +1,20 @@
+{
+  "step": "execute",
+  "status": "executed",
+  "generatedAt": "2026-12-05T12:57:43Z",
+  "runner": {
+    "os": "ubuntu-latest (GitHub Actions)",
+    "arch": "x86_64"
+  },
+  "log": "logs/execute.log",
+  "logTail": "== compile x86-64 test program (static)\n$ gcc -O2 -static -o /home/runner/work/_temp/hello_x86_64 /home/runner/work/Arachnid-/Arachnid-/tests/linux/hello_x86_64.c\n-- compile x86-64 test program (static) exit=0\nguest sha256: d0372923b327fa53a07c1a832f882df273dad4c11825f40eecb60945a484b1cd\nguest file: ELF 64-bit LSB executable, x86-64, version 1 (GNU/Linux), statically linked, BuildID[sha1]=9e19b8bfdb2ed0539c13bc1cff93335f969decbc, for GNU/Linux 3.2.0, not stripped\ntranslator file: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=a35c9a13a6e70f5b512e33356e0aee832a1db568, for GNU/Linux 3.7.0, with debug_info, not stripped\n== execute under qemu-aarch64\n-- guest exit=42\n== guest stdout\narachnid-m1: hello from x86-64\narachnid-m1: sum=5050\narachnid-m1: pointer=8 bytes\narachnid-m1: clock=nonzero\narachnid-m1: done\n",
+  "environment": "Linux aarch64 under qemu-aarch64 user emulation (NOT Android)",
+  "command": "qemu-aarch64 -L /usr/aarch64-linux-gnu box64 hello_x86_64",
+  "stdout": "arachnid-m1: hello from x86-64\narachnid-m1: sum=5050\narachnid-m1: pointer=8 bytes\narachnid-m1: clock=nonzero\narachnid-m1: done\n",
+  "exitCode": 42,
+  "expectedExitCode": 42,
+  "missingExpectedLines": [],
+  "passed": true,
+  "translatorSha256": "9d64747ffcdf4da17fa91cbb71b14a1cc46159c4995916ecab60939ff2f6464c",
+  "guestSha256": "d0372923b327fa53a07c1a832f882df273dad4c11825f40eecb60945a484b1cd"
+}
