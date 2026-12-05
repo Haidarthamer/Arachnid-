@@ -20,6 +20,7 @@
 #include "arachnid/archive/safe_extract.hpp"
 #include "arachnid/archive/tar_gz.hpp"
 #include "arachnid/elf/elf_image.hpp"
+#include "arachnid/pe/pe_loader.hpp"
 #include "arachnid/archive/zip_archive.hpp"
 #include "arachnid/crypto/sha256.hpp"
 #include "arachnid/device/device_info.hpp"
@@ -225,6 +226,27 @@ JNIEXPORT jstring JNICALL Java_com_arachnid_runtime_nativebridge_NativeBridge_na
             return toJava(env, errorJson(arachnid::toString(report.error().code), report.error().detail));
         }
         return toJava(env, report->toJson());
+    } catch (const std::exception& exception) {
+        return toJava(env, exceptionJson(exception.what()));
+    } catch (...) {
+        return toJava(env, exceptionJson("unknown native exception"));
+    }
+}
+
+// Maps a PE32 image and reports every import the host cannot bind. The resolver
+// refuses everything on purpose: Arachnid has no Win32 implementation, and
+// inventing addresses here would turn a diagnostic into a lie.
+JNIEXPORT jstring JNICALL Java_com_arachnid_runtime_nativebridge_NativeBridge_nativeLoadPe32File(
+    JNIEnv* env, jclass, jstring path) {
+    try {
+        const auto refusing = [](const std::string&, const std::string&, uint16_t, uint32_t*) {
+            return false;
+        };
+        auto loaded = arachnid::win32::loadPe32File(fromJava(env, path), refusing);
+        if (!loaded) {
+            return toJava(env, errorJson(arachnid::toString(loaded.error().code), loaded.error().detail));
+        }
+        return toJava(env, loaded->toJson());
     } catch (const std::exception& exception) {
         return toJava(env, exceptionJson(exception.what()));
     } catch (...) {

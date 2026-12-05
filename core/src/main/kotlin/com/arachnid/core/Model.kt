@@ -453,3 +453,39 @@ data class AppSettings(
 
 @Serializable
 enum class LoggingLevel { ERROR, WARN, INFO, DEBUG, VERBOSE }
+
+/** One import a PE image asked for, and whether the host could bind it. */
+@Serializable
+data class PeImportedSymbol(
+    val module: String = "",
+    val function: String = "",
+    val ordinal: Int = 0,
+    val resolved: Boolean = false,
+    val address: Long = 0,
+)
+
+/**
+ * Result of mapping a PE32 image for execution.
+ *
+ * [missingImports] is the important field: it is the list of Windows API
+ * functions the image needs and this platform cannot provide, which is the real
+ * size of the remaining work rather than an opinion about it.
+ */
+@Serializable
+data class PeLoadReport(
+    val ok: Boolean = false,
+    val errorCode: String = "",
+    val errorDetail: String = "",
+    val preferredBase: Long = 0,
+    val mappedBase: Long = 0,
+    val entryPoint: Long = 0,
+    val sizeOfImage: Long = 0,
+    val stackReserve: Long = 0,
+    val stackCommit: Long = 0,
+    val subsystem: Int = 0,
+    val mappedBytes: Long = 0,
+    val relocatedCount: Long = 0,
+    val importCount: Int = 0,
+    val imports: List<PeImportedSymbol> = emptyList(),
+    val missingImports: List<String> = emptyList(),
+)
