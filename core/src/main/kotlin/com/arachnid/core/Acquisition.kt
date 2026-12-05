@@ -64,6 +64,9 @@ data class AcquisitionProvenance(
     val auditStatus: String = "",
     /** Licence files found inside the archive itself, not just the release page. */
     val licenseFiles: List<String> = emptyList(),
+    /** DLLs and licence files the audit saw inside the archive. */
+    val archiveMembers: List<String> = emptyList(),
+    val archiveEntryCount: Int = 0,
     val sourceUrl: String? = null,
     val acquisitionStatus: AcquisitionStatus = AcquisitionStatus.UNAVAILABLE,
     val androidArm64: String = "",
@@ -162,11 +165,12 @@ object AcquisitionPolicy {
                     "Arachnid does not install unverifiable components.",
             )
         }
-        if (verified.lowercase() != expected.lowercase()) {
+        val expectedDigest = expected!!.lowercase()
+        if (verified.lowercase() != expectedDigest) {
             return DownloadDecision.Refused(
                 id,
                 "The measured digest of ${component.displayName} ($verified) disagrees with the manifest " +
-                    "($expected). One of them is wrong, so neither is trusted.",
+                    "($expectedDigest). One of them is wrong, so neither is trusted.",
             )
         }
         val measuredBytes = acquisition?.verifiedBytes ?: 0L
@@ -190,7 +194,7 @@ object AcquisitionPolicy {
         return DownloadDecision.Allowed(
             componentId = id,
             url = url,
-            expectedSha256 = expected!!.lowercase(),
+            expectedSha256 = expectedDigest,
             expectedBytes = expectedBytes,
             artifactName = acquisition?.artifactName?.takeIf { it.isNotBlank() } ?: url.substringAfterLast('/'),
         )
@@ -596,8 +600,10 @@ object RuntimeStackPreflight {
                     "Only a source archive exists (${provenance.verifiedBytes} bytes measured); it has to be " +
                         "built for Android before it can be installed."
 
-                else -> ComponentReadiness.NOT_ACQUIRABLE to (decision as? DownloadDecision.Refused)?.reason
-                    ?.take(200) ?: "Nothing is published for this component."
+                else -> ComponentReadiness.NOT_ACQUIRABLE to (
+                    (decision as? DownloadDecision.Refused)?.reason?.take(200)
+                        ?: "Nothing is published for this component."
+                    )
             }
             ComponentReadinessReport(id, component.displayName, readiness, detail)
         }
@@ -628,6 +634,8 @@ data class AuditArtifact(
     val expectedSha256: String = "",
     val licenceFiles: List<String> = emptyList(),
     val licenceHeader: String = "",
+    val notableMembers: List<String> = emptyList(),
+    val entryCount: Int = 0,
     val detail: String = "",
 )
 

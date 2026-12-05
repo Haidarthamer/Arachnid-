@@ -29,7 +29,8 @@
         "Official builds are Windows DLLs, not Android shared objects; they are usable only inside the Wine prefix.",
         "Requires a Wine build that exposes Vulkan (winevulkan) to the DLLs, which Arachnid does not have.",
         "PCGamingWiki documents DXVK working with this title on x86 Windows. That is evidence for the D3D9 usage, not for Adreno.",
-        "The artifact digest was measured from a real download; the digests of the DLLs inside it are not recorded, because the self-test inspects the extracted files instead."
+        "The artifact digest was measured from a real download; the digests of the DLLs inside it are not recorded, because the self-test inspects the extracted files instead.",
+        "The archive ships no licence file of its own; the Zlib text is in the source tag."
       ],
       "acquisition": {
         "project": "doitsujin/dxvk",
@@ -38,11 +39,11 @@
         "releasedAt": "2026-11-26T16:01:07Z",
         "artifactName": "dxvk-3.2.tar.gz",
         "archiveFormat": "tar.gz",
-        "digestSource": "GitHub release API asset digest (sha256)",
-        "digestVerifiedLocally": false,
+        "digestSource": "Measured from the downloaded asset by scripts/audit_components.py, and identical to the digest GitHub's release API publishes",
+        "digestVerifiedLocally": true,
         "acquisitionStatus": "AVAILABLE",
-        "androidArm64": "NOT_APPLICABLE",
-        "notes": "The only component in this catalogue with an official artifact, an official digest and a permissive licence.",
+        "androidArm64": "x86 guest DLLs; the ARM64 side is supplied by the Vulkan driver",
+        "notes": "The only component in this catalogue with an official binary, a measured digest and a permissive licence. The release archive carries no licence file; the Zlib licence lives at the root of the release tag, and the audit's archive listing proves x32/d3d9.dll is inside.",
         "artifactKind": "RELEASE_BINARY",
         "verifiedSha256": "17449ed21602377971289eb2984750699825ac1bac3bbfa2426b2bba0f355692",
         "verifiedBytes": 18662088,
@@ -50,7 +51,20 @@
         "verifiedBy": "scripts/audit_components.py (GitHub Actions run 47515757454)",
         "verificationRun": "47515757454",
         "licenseFiles": [],
-        "auditStatus": "MATCHED_PUBLISHED_DIGEST"
+        "auditStatus": "MATCHED_PUBLISHED_DIGEST",
+        "archiveEntryCount": 13,
+        "archiveMembers": [
+          "dxvk-3.2/x32/d3d9.dll",
+          "dxvk-3.2/x32/d3d11.dll",
+          "dxvk-3.2/x32/d3d8.dll",
+          "dxvk-3.2/x32/d3d10core.dll",
+          "dxvk-3.2/x32/dxgi.dll",
+          "dxvk-3.2/x64/d3d9.dll",
+          "dxvk-3.2/x64/d3d11.dll",
+          "dxvk-3.2/x64/d3d8.dll",
+          "dxvk-3.2/x64/d3d10core.dll",
+          "dxvk-3.2/x64/dxgi.dll"
+        ]
       }
     },
     {
@@ -80,10 +94,10 @@
         "releasedAt": "2026-08-02T09:38:23Z",
         "artifactName": "",
         "archiveFormat": "",
-        "digestSource": "none: the release publishes no ARM64 Android binary",
-        "digestVerifiedLocally": false,
+        "digestSource": "Measured from the downloaded tag archive by scripts/audit_components.py",
+        "digestVerifiedLocally": true,
         "acquisitionStatus": "SOURCE_BUILD_REQUIRED",
-        "androidArm64": "SOURCE_BUILD_REQUIRED",
+        "androidArm64": "Buildable for arm64 with the NDK; the published release assets are x86 guest libraries only",
         "notes": "Only source exists. The tag archive was downloaded and hashed by the audit; release assets are x86 guest libraries, so an arm64 build must be produced with the NDK.",
         "artifactKind": "SOURCE_ARCHIVE",
         "verifiedSha256": "99c6de4f509e46ab1de15df740d0e0ea338a7790efa3f67510dfbb975cc24029",
@@ -95,7 +109,11 @@
           "box64-0.4.4/LICENSE"
         ],
         "auditStatus": "DOWNLOADED",
-        "sourceUrl": "https://codeload.github.com/ptitSeb/box64/tar.gz/refs/tags/v0.4.4"
+        "sourceUrl": "https://codeload.github.com/ptitSeb/box64/tar.gz/refs/tags/v0.4.4",
+        "archiveEntryCount": 2648,
+        "archiveMembers": [
+          "box64-0.4.4/LICENSE"
+        ]
       }
     },
     {
@@ -125,10 +143,10 @@
         "releasedAt": "2026-12-04T23:24:24Z",
         "artifactName": "",
         "archiveFormat": "",
-        "digestSource": "none: the release publishes no binary assets",
-        "digestVerifiedLocally": false,
+        "digestSource": "Measured from the downloaded tag archive by scripts/audit_components.py",
+        "digestVerifiedLocally": true,
         "acquisitionStatus": "NO_RELEASE_ARTIFACT",
-        "androidArm64": "NOT_PACKAGED",
+        "androidArm64": "Targets Linux user space, not Android bionic; no release assets are published",
         "notes": "Only source exists; FEX-2612 publishes no assets. Targets Linux user space rather than Android bionic, so it is not a drop-in.",
         "artifactKind": "SOURCE_ARCHIVE",
         "verifiedSha256": "27f30e979ec2947300f953e9f33aedeebc443037b52798f3973b2365579c1404",
@@ -143,7 +161,14 @@
           "FEX-FEX-2612/LICENSE"
         ],
         "auditStatus": "DOWNLOADED",
-        "sourceUrl": "https://codeload.github.com/FEX-Emu/FEX/tar.gz/refs/tags/FEX-2612"
+        "sourceUrl": "https://codeload.github.com/FEX-Emu/FEX/tar.gz/refs/tags/FEX-2612",
+        "archiveEntryCount": 3903,
+        "archiveMembers": [
+          "FEX-FEX-2612/External/cephes/LICENSE",
+          "FEX-FEX-2612/External/tiny-json/LICENSE",
+          "FEX-FEX-2612/FEXCore/LICENSE",
+          "FEX-FEX-2612/LICENSE"
+        ]
       }
     },
     {
@@ -174,10 +199,10 @@
         "releasedAt": "",
         "artifactName": "",
         "archiveFormat": "",
-        "digestSource": "none: no official ARM64 Android artifact",
-        "digestVerifiedLocally": false,
+        "digestSource": "Measured from the downloaded tag archive by scripts/audit_components.py",
+        "digestVerifiedLocally": true,
         "acquisitionStatus": "NO_OFFICIAL_ANDROID_BUILD",
-        "androidArm64": "SOURCE_BUILD_REQUIRED",
+        "androidArm64": "No official Android build exists; Android also refuses execve from app storage, so Wine must be ported in-process",
         "notes": "Only source exists. Android refuses to execve binaries from app storage, so Wine must be loaded in-process: that is a porting project, not a download.",
         "artifactKind": "SOURCE_ARCHIVE",
         "verifiedSha256": "b3edf134a5698d55bd210f11c3ae833c943abcece75810f6aa8cbd7a9f293ff7",
@@ -194,7 +219,22 @@
           "wine-wine-10.0/libs/lcms2/COPYING"
         ],
         "auditStatus": "DOWNLOADED",
-        "sourceUrl": "https://codeload.github.com/wine-mirror/wine/tar.gz/refs/tags/wine-10.0"
+        "sourceUrl": "https://codeload.github.com/wine-mirror/wine/tar.gz/refs/tags/wine-10.0",
+        "archiveEntryCount": 11743,
+        "archiveMembers": [
+          "wine-wine-10.0/LICENSE",
+          "wine-wine-10.0/libs/capstone/LICENSE.TXT",
+          "wine-wine-10.0/libs/faudio/LICENSE",
+          "wine-wine-10.0/libs/jpeg/LICENSE",
+          "wine-wine-10.0/libs/jxr/LICENSE",
+          "wine-wine-10.0/libs/lcms2/COPYING",
+          "wine-wine-10.0/libs/ldap/LICENSE",
+          "wine-wine-10.0/libs/mpg123/LICENSE",
+          "wine-wine-10.0/libs/png/LICENSE",
+          "wine-wine-10.0/libs/vkd3d/COPYING",
+          "wine-wine-10.0/libs/xml2/COPYING",
+          "wine-wine-10.0/libs/xslt/COPYING"
+        ]
       }
     },
     {
@@ -224,10 +264,10 @@
         "releasedAt": "",
         "artifactName": "",
         "archiveFormat": "",
-        "digestSource": "none: no official Android binary artifact",
+        "digestSource": "No artifact, so no digest",
         "digestVerifiedLocally": false,
         "acquisitionStatus": "NO_OFFICIAL_ANDROID_BUILD",
-        "androidArm64": "SOURCE_BUILD_REQUIRED",
+        "androidArm64": "Mesa publishes no Android Vulkan binary; a retail device uses its stock Adreno driver",
         "notes": "Mesa publishes no Android Vulkan binary and the stock Adreno driver is what a retail device has. Only relevant if the on-device Vulkan probe fails.",
         "artifactKind": "NONE",
         "verifiedSha256": "",

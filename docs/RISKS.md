@@ -41,6 +41,11 @@ anything without a trusted SHA-256, and it forbids inventing one.
   digest from a real artifact, never a guess.
 * **Stop condition:** none — this is ordinary engineering work, but it must be
   done with real hashes.
+* **Update (2026-12-05, audit run `47516143051`):** every artifact the catalogue
+  mentions has now been downloaded and hashed. DXVK 3.2's measured digest matches
+  the published one; Box64, FEX and Wine exist only as measured source archives,
+  so **R2 is not resolved for installation**, only for provenance. The remaining
+  work is a build, not a fetch — see `docs/BOOT_MILESTONE.md` B1/B2.
 
 ### R3 — Adreno 750 driver behaviour under DXVK (likelihood: medium-high, impact: high)
 

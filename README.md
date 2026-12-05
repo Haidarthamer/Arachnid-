@@ -27,7 +27,9 @@ legally obtained copy; nothing is downloaded or redistributed.
 | --- | --- |
 | Detects and validates a game folder | Yes — six-stage evidence ladder, `docs/COMPATIBILITY_MATRIX.md` |
 | Runs the game | **No.** Wine, x86 translation and DXVK are missing; the planner blocks |
-| Can download any runtime component | One of five — DXVK 3.2. See [`docs/COMPONENT_CATALOG.md`](docs/COMPONENT_CATALOG.md) |
+| Can download any runtime component | One of five — DXVK 3.2, with a digest measured from real bytes. See [`docs/COMPONENT_CATALOG.md`](docs/COMPONENT_CATALOG.md) |
+| Component digests come from actual downloads | Yes — `.github/workflows/component-audit.yml` hashes what it fetches and commits the record |
+| Next boot milestone | Defined, with blockers, in [`docs/BOOT_MILESTONE.md`](docs/BOOT_MILESTONE.md) |
 | Compatibility status | `NOT_TESTED` — it has never been executed by Arachnid |
 
 Read [`docs/TECHNICAL_AUDIT.md`](docs/TECHNICAL_AUDIT.md) for the evidence-based

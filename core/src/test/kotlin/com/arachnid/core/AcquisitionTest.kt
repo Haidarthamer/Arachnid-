@@ -351,9 +351,15 @@ class AcquisitionTest {
         assertNotNull(dxvk.acquisition)
         assertEquals("Zlib", dxvk.license)
         assertTrue(dxvk.acquisition?.digestSource?.isNotBlank() == true)
-        assertFalse(dxvk.acquisition?.digestVerifiedLocally ?: true)
+        assertTrue(dxvk.acquisition?.digestVerifiedLocally == true, "the digest must come from a real download")
 
         assertEquals(ArtifactKind.RELEASE_BINARY, dxvk.acquisition?.artifactKind)
+        // The self-test path must be a file the audit actually saw inside the archive.
+        val plan = ComponentSelfTests.planFor(dxvk).single()
+        assertTrue(
+            dxvk.acquisition?.archiveMembers?.any { it.endsWith(plan.relativePath) } == true,
+            "the self-test looks for ${plan.relativePath}, which the audit did not see in the archive",
+        )
         assertEquals("MATCHED_PUBLISHED_DIGEST", dxvk.acquisition?.auditStatus)
 
         val blocked = catalog.components.filter { it.id != "dxvk-arm64" }

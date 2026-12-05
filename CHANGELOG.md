@@ -3,6 +3,51 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [0.4.0] — 2026-12-05
+
+Digests are now measured, not copied. Every runtime artifact in the catalogue was
+downloaded, hashed and listed, and the loader refuses anything whose digest was
+never measured.
+
+### Added
+
+- `.github/workflows/component-audit.yml` + `scripts/audit_components.py`: downloads
+  each listed artifact, hashes the bytes that arrive, records size, entry count,
+  the DLLs and licence files inside the archive, and commits
+  `runtime/manifests/component-audit.json`. A digest that disagrees with the
+  published expectation fails the job; an unreachable artifact is recorded as
+  unreachable and gets no digest.
+- Audit run `47516143051` measured four artifacts: DXVK 3.2 (18,662,088 B,
+  `17449ed2…5692`, identical to the published digest, archive contains
+  `x32/d3d9.dll`), Box64 v0.4.4 (19,670,099 B), FEX-2612 (2,953,373 B) and
+  Wine 10.0 (51,935,194 B), each with its licence file listed.
+- `ArtifactKind`: release binaries are installable; source archives are refused
+  with a reason, because a source build has to be produced for Android.
+- `AcquisitionPolicy` now requires a measured digest that agrees with the manifest,
+  and refuses a disagreement rather than picking a winner.
+- `RuntimeStackPreflight` / `StackReadiness`: per-component readiness computed from
+  installed integrity and policy, shown as a "Runtime stack" card that cannot be
+  green while anything is unverified.
+- `ComponentAuditRecord` decoding plus tests that fail if the catalogue and the
+  audit record ever disagree on a digest, size, or the self-test path.
+- [docs/BOOT_MILESTONE.md](docs/BOOT_MILESTONE.md): the next milestone defined as
+  "the game's executable starts and a frame is captured", with every blocker
+  (B1–B6) and its evidence.
+
+### Changed
+
+- Catalogue schema 3 records `verifiedSha256`, `verifiedBytes`, `verifiedAt`,
+  `verifiedBy`, `verificationRun`, `auditStatus`, `archiveMembers` and
+  `archiveEntryCount` per component. Schema 1 and 2 stay readable.
+- The runtime screen shows artifact kind, measured digest, who measured it, the
+  audit result and the licence file found inside the archive.
+
+### Not claimed
+
+The game still does not run. DXVK is obtainable and its digest is real; Wine, Box64
+and FEX exist only as source archives, so the stack preflight reports the launch
+path as blocked.
+
 ## [0.3.0] — 2026-12-05
 
 ### Added

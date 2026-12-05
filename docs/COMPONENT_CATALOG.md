@@ -8,6 +8,36 @@ Every digest below was read from an official release channel on **2026-12-05**.
 None was computed by this project, because this project never downloaded the
 artifacts (see "What was and was not verified").
 
+## Measured artifacts
+
+Every digest below was produced by downloading the artifact and hashing the bytes
+that arrived. The measurement is performed by
+[`scripts/audit_components.py`](../scripts/audit_components.py) inside GitHub
+Actions and written to [`runtime/manifests/component-audit.json`](../runtime/manifests/component-audit.json).
+
+| Last audit | Artifacts | Run |
+| --- | --- | --- |
+| 2026-12-05T11:46:23Z | 4 downloaded, 1 of which is an installable binary | `47516143051` |
+
+| Component | Artifact kind | Catalogue status | Measured bytes | Measured SHA-256 |
+| --- | --- | --- | ---: | --- |
+| `dxvk-arm64` | RELEASE_BINARY | AVAILABLE | 18,662,088 | `17449ed216023779…` |
+| `box64-arm64` | SOURCE_ARCHIVE | SOURCE_BUILD_REQUIRED | 19,670,099 | `99c6de4f509e46ab…` |
+| `fex-arm64` | SOURCE_ARCHIVE | NO_RELEASE_ARTIFACT | 2,953,373 | `27f30e979ec29473…` |
+| `wine-wow64-arm64` | SOURCE_ARCHIVE | NO_OFFICIAL_ANDROID_BUILD | 51,935,194 | `b3edf134a5698d55…` |
+| `turnip-adreno` | NONE | NO_OFFICIAL_ANDROID_BUILD | — | `none measured` |
+
+For DXVK the measured digest is **identical** to the digest GitHub publishes for
+the asset (`MATCHED_PUBLISHED_DIGEST`): two independent sources agree, and one of
+them is the bytes themselves. The archive listing also shows
+`dxvk-3.2/x32/d3d9.dll` inside it, which is exactly the file the install
+self-test inspects with the native PE reader.
+
+Source archives are deliberately **not installable**: `AcquisitionPolicy.decide`
+refuses them with the reason "published as a source archive only … a source build
+has to be produced for Android". Box64, FEX and Wine therefore have provenance
+without pretending to be runtime binaries.
+
 ## Summary
 
 | Component | Upstream | Version | Licence | ARM64 Android | Obtainable | State |
@@ -88,17 +118,18 @@ performs the transfer.
   shipped JSON, checks schema, licences, and that exactly one component is
   downloadable); digest *format* validation; refusal paths; the tar.gz reader and
   ELF inspector against synthetic fixtures built by the tests.
-* **Not verified here:** that `dxvk-3.2.tar.gz` really is 18,662,088 bytes with
-  that digest. This environment cannot reach GitHub's asset hosts, so the value is
-  whatever the GitHub API published, recorded as
-  `digestVerifiedLocally: false`. The first on-device download is the real check,
-  and a mismatch will show up as `DIGEST_REJECTED` rather than as a silent install.
+* **Verified by download:** `dxvk-3.2.tar.gz` really is 18,662,088 bytes and its
+  bytes hash to `17449ed2…5692`, identical to the published digest. The measuring
+  job runs in GitHub Actions, because this development sandbox cannot reach
+  `release-assets.githubusercontent.com` (the audit there records the artifact as
+  `UNREACHABLE` rather than inventing a value).
 * **Not verified anywhere yet:** that DXVK on Adreno 750 renders this game, that
   Box64/Wine can run it at all, and that Steam authenticates inside the prefix.
 
 ## Next milestone towards a first boot
 
-Component acquisition alone cannot produce a boot. In dependency order:
+See [BOOT_MILESTONE.md](BOOT_MILESTONE.md) for the milestone definition and every
+blocker with its evidence. In short, in dependency order:
 
 1. **Build Box64 from source with the NDK** — the only translator with a plausible
    Android path, since release assets do not exist. Blocked until that build is

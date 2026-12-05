@@ -24,9 +24,11 @@ prediction.
 | PE32/PE32+ inspection | `UNIT_TESTED` | `pe_image.cpp` + host tests; used on real files only when a user imports one |
 | Safe archive extraction | `UNIT_TESTED` | traversal/symlink/bomb/overwrite tests; `.tar.gz` added with CRC-32/ISIZE, ustar + GNU long names, PAX refused |
 | ELF header inspection | `UNIT_TESTED` | `elf_image.cpp`; AArch64 vs x86-64, 4 KB vs 16 KB `PT_LOAD` alignment, truncated and non-ELF input |
-| Component acquisition policy | `UNIT_TESTED` | allow-listed HTTPS hosts, mandatory SHA-256, 512 MiB cap, `DOWNLOADED` never equals verified |
+| Component acquisition policy | `UNIT_TESTED` | allow-listed HTTPS hosts, mandatory measured SHA-256, 512 MiB cap, source archives refused, `DOWNLOADED` never equals verified |
+| Stack readiness preflight | `UNIT_TESTED` | per-component readiness from installed integrity + policy; cannot report ready while anything is unverified |
 | Component downloader (redirects, streaming digest, size cap) | `IMPLEMENTED` | code complete; **never executed**, because this environment cannot reach the release hosts |
-| DXVK 3.2 acquisition | `IMPLEMENTED` | catalogue row carries the real published digest; the first on-device download is the actual test |
+| Artifact audit (download + SHA-256 + contents) | `INTEGRATION_TESTED` | workflows/component-audit.yml run `47516143051` downloaded 4 artifacts and committed `component-audit.json`; DXVK matched its published digest |
+| DXVK 3.2 acquisition | `IMPLEMENTED` | digest measured from real bytes and cross-checked; no on-device download yet |
 | Box64 / FEX / Wine / Turnip acquisition | `BLOCKED` | no ARM64 Android artifact published — see `COMPONENT_CATALOG.md` |
 | SHA-256 | `UNIT_TESTED` | NIST vectors in host tests |
 | Device / CPU / memory / storage probe | `IMPLEMENTED` | compiles and runs on device only; **no device result recorded yet** |
