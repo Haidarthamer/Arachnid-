@@ -28,6 +28,9 @@ prediction.
 | Android arm64 runtime binary in the APK | `NOT_IMPLEMENTED` | the NDK build succeeds, but the binary is not packaged and has never run on a device |
 | PE32 execution loader (map, relocate, bind imports) | `UNIT_TESTED` | `native/src/pe/pe_loader.cpp`; 5 host tests against a synthetic i386 image with real imports and relocations; suite is 77 tests |
 | PE32 probe handed to Box64 / host loader | `INTEGRATION_TESTED` (failure recorded) | run `47524608238`: `BOX64 Error: Reading elf header … Try to launch natively instead`; host loader `Exec format error`; `runtime/builds/pe-attempt.json` |
+| Wine 10.0 built with WoW64 (x86-64 host) | `INTEGRATION_TESTED` | run `47528857540`: configure/make/install exit 0; `i386-windows` PE modules present |
+| Wine 10.0 cross-configured for aarch64 | `IMPLEMENTED` (configure only) | configure exit 0 with `--with-wine-tools`; `make` exit 2 — not a port |
+| PE32 executed under Wine | `BLOCKED` | Wine mapped the PE and entered "experimental wow64 mode", then failed loading its own `ntdll.dll.so` (`c0000135`), exit 1, no probe output |
 | 32-bit x86 Windows PE execution | `BLOCKED` | no Windows API implementation exists for Android; Wine has no bionic build — see `docs/M1_EXECUTION_ARCHITECTURE.md` |
 | 32-bit x86 test program (`tests/win32`) | `UNIT_TESTED` | builds as PE32/i386 in CI with a recorded digest; **never executed** |
 | Component acquisition policy | `UNIT_TESTED` | allow-listed HTTPS hosts, mandatory measured SHA-256, 512 MiB cap, source archives refused, `DOWNLOADED` never equals verified |

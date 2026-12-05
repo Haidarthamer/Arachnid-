@@ -106,7 +106,64 @@ next experiment below assumes.
 loader and a Windows API implementation. No compatibility status changes because
 of this attempt.
 
-## The smallest next experiment
+
+## Wine + WoW64: what was actually built and what happened
+
+Run `47528857540` (`runtime/builds/wine-wow64.json`, `wine-cross.json`).
+
+### Stage 1 — build (pass)
+
+| Item | Value |
+| --- | --- |
+| Source | `wine-10.0` tag archive, 51,935,194 B, `b3edf134…3ff7` — **matches the audit digest** |
+| Configure | `--prefix=… --enable-win64 --enable-archs=i386`, exit 0 |
+| Compiler | system gcc (x86-64) + `i686-w64-mingw32-gcc` for the PE side |
+| `make` | exit 0 |
+| `make install` | exit 0 |
+| WoW64 proof | 32-bit PE modules really exist: `dlls/*/i386-windows/*.dll` (e.g. `acledit.dll`, `aclui.dll`, `activeds.dll`) |
+| `wine` binary | ELF 64-bit x86-64 PIE, 27,384 B, `d458ab4d…2a1f` |
+
+A successful configure was not treated as proof: the check is the presence of
+built `i386-windows` PE modules, and they are there.
+
+### Stage 2 — execute (fail, with a named cause)
+
+Wine's own loader reached the probe and said so in the trace:
+
+```
+trace:module:map_image_into_view mapping L"\\??\Z:\…\hello_x86.exe" section /110 at 0x41e000 …
+err:environ:init_peb starting L"Z:\…\hello_x86.exe" in experimental wow64 mode
+wine: failed to load …/lib/wine/x86_64-unix/ntdll.dll.so error c0000135
+```
+
+So: the PE32 image was **mapped**, the process was created in **experimental
+wow64 mode**, and Wine then failed on its own unix-side `ntdll`, with
+`c0000135` = `STATUS_DLL_NOT_FOUND`. Exit code 1, no probe output,
+`peExecuted: false`. This is Wine failing to initialise, not the probe executing.
+
+### Cross-build for aarch64 (partial)
+
+| Step | Result |
+| --- | --- |
+| Native wine-tools (`make tools`, x86-64) | configure 0, build 0 |
+| aarch64 configure (`--host=aarch64-linux-gnu --with-wine-tools=…`) | **exit 0** |
+| aarch64 `make` | **exit 2** — the build fails after configure |
+
+Configure succeeding for aarch64 but `make` failing is exactly the trap the brief
+warned about: configuration is not a port.
+
+### Next smallest experiment
+
+Reproduce the wow64 bootstrap failure in isolation: install the same build to a
+clean prefix, run `wineboot` alone, and check whether
+`lib/wine/x86_64-unix/ntdll.dll.so` exists in the install tree. If the file is
+missing, the wow64 layout is wrong (likely needs `--enable-archs=i386,x86_64`
+rather than `--enable-win64`); if it exists, the failure is a dependency of that
+`ntdll` (unwind/`libwine`) and `ldd` on it names the missing library. Only after
+`wineboot` succeeds on x86-64 does the same probe become a meaningful ARM64 test,
+and only after an aarch64 `make` succeeds does qemu execution mean anything.
+
+## The smallest next experiment (superseded by the section above)
 
 1. Build Wine 10.0 for **aarch64 Linux** in the same CI job and run
    `wine hello_x86.exe` under `qemu-aarch64`. This is the smallest thing that

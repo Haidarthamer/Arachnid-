@@ -3,6 +3,34 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [0.6.0] — 2026-12-05
+
+Wine + WoW64 feasibility, measured. Wine builds with 32-bit PE support; the probe
+still does not execute.
+
+### Results
+
+- Wine 10.0 built from the audited tag archive (digest `b3edf134…`, matches the
+  audit), configured `--enable-win64 --enable-archs=i386`, `make` and
+  `make install` both exit 0, 32-bit `i386-windows` PE modules present.
+- Executing `hello_x86.exe`: Wine mapped the image and logged
+  "experimental wow64 mode", then failed with
+  `failed to load …/x86_64-unix/ntdll.dll.so error c0000135`. Exit 1, no output.
+  **The PE did not execute.**
+- aarch64 cross-configure succeeds with `--with-wine-tools`; the aarch64 `make`
+  fails (exit 2). Configure is not a port.
+
+### Added
+
+- `scripts/build_wine.py` + two workflow stages, with recorded configure
+  arguments, toolchain, `wow64Enabled` evidence from built modules, and a
+  `WINEDEBUG=+loaddll` trace when execution fails.
+
+### Not claimed
+
+No PE has executed anywhere, nothing has run on Android, and the game remains
+`NOT_TESTED`.
+
 ## [0.5.0] — 2026-12-05
 
 M1 implementation: a PE32 execution loader, a measured attempt to run the probe,
