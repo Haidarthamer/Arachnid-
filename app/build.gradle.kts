@@ -14,8 +14,8 @@ android {
         applicationId = "com.arachnid.runtime"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "1.0.0-beta.1"
 
         buildConfigField("String", "ARACHNID_BUILD", "\"local\"")
 

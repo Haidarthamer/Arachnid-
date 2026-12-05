@@ -139,3 +139,19 @@ object ContainerRuntime {
             if (!layout.containsKey("rootfs")) add("The container layout has no rootfs entry.")
         }
 }
+
+/** Persisted state of the container the app manages. */
+@Serializable
+data class ContainerState(
+    val rootfsInstalled: Boolean = false,
+    val rootfsDigest: String = "",
+    val rootfsBytes: Long = 0,
+    val rootfsFileCount: Int = 0,
+    val installedAtEpochMillis: Long = 0,
+    val initialized: Boolean = false,
+    val initializedAtEpochMillis: Long = 0,
+    val winePresent: Boolean = false,
+    val box64Present: Boolean = false,
+    val lastPreflight: List<String> = emptyList(),
+    val detail: String = "",
+)

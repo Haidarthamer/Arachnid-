@@ -3,6 +3,9 @@ package com.arachnid.runtime.data
 import android.app.Application
 import android.net.Uri
 import com.arachnid.core.AcquisitionPolicy
+import com.arachnid.core.ContainerRuntime
+import com.arachnid.core.ContainerState
+import com.arachnid.core.StreamingDigest
 import com.arachnid.core.RuntimeStackPreflight
 import com.arachnid.core.StackReadiness
 import com.arachnid.core.ArachnidJson
@@ -724,6 +727,145 @@ class ArachnidController(private val application: Application) {
 
     fun logCompatibility(record: String) {
         logs.info("Compatibility", record)
+    }
+
+    // ---- container (rootfs + runtime initialisation) ----------------------
+
+    private val containerDir = File(filesDir, "container")
+    private val rootfsDir = File(containerDir, "rootfs")
+    private val containerStore = JsonStore(File(stateDir, "container.json"))
+
+    private val _container = MutableStateFlow(
+        containerStore.read(ContainerState.serializer(), ContainerState()),
+    )
+
+    /** What is actually on disk for the container, not what was planned. */
+    val container: StateFlow<ContainerState> = _container.asStateFlow()
+
+    fun containerLayout(): Map<String, String> = ContainerRuntime.layout(filesDir.absolutePath)
+
+    private fun refreshContainerProbe(state: ContainerState): ContainerState {
+        val wine = File(rootfsDir, "usr/bin/wine").exists() || File(rootfsDir, "opt/wine/bin/wine").exists()
+        val box64 = File(rootfsDir, "usr/local/bin/box64").exists() || File(rootfsDir, "usr/bin/box64").exists()
+        val layout = containerLayout()
+        return state.copy(
+            winePresent = wine,
+            box64Present = box64,
+            lastPreflight = ContainerRuntime.preflight(layout, haveWine = wine, haveBox64 = box64),
+        )
+    }
+
+    private fun publishContainer(state: ContainerState) {
+        _container.value = state
+        containerStore.write(ContainerState.serializer(), state)
+    }
+
+    /**
+     * Imports a user-supplied rootfs archive (tar.gz). The digest is computed from
+     * the copied bytes and stored, so the same archive can be identified later; a
+     * corrupt or truncated archive fails extraction and nothing is installed.
+     */
+    fun importRootfs(uri: Uri) {
+        _busyMessage.value = "Importing rootfs"
+        scope.launch {
+            val staging = File(containerDir, "rootfs.staging.tar.gz")
+            containerDir.mkdirs()
+            val digest = StreamingDigest(4L * 1024 * 1024 * 1024)
+            val copied = withContext(Dispatchers.IO) {
+                runCatching {
+                    application.contentResolver.openInputStream(uri)?.use { input ->
+                        staging.outputStream().use { output ->
+                            val buffer = ByteArray(256 * 1024)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                digest.update(buffer, read)
+                                output.write(buffer, 0, read)
+                            }
+                        }
+                    } != null
+                }.getOrDefault(false)
+            }
+            if (!copied) {
+                _busyMessage.value = null
+                _statusMessage.value = "The rootfs archive could not be read."
+                return@launch
+            }
+            rootfsDir.deleteRecursively()
+            rootfsDir.mkdirs()
+            val extraction = NativeBridge.extractTarGz(staging.path, rootfsDir.path, true)
+            staging.delete()
+            when (extraction) {
+                is NativeBridge.NativeResult.Failure -> {
+                    _busyMessage.value = null
+                    _statusMessage.value = "Rootfs extraction failed: ${extraction.detail}"
+                }
+
+                is NativeBridge.NativeResult.Success -> {
+                    if (!extraction.value.ok || extraction.value.files.isEmpty()) {
+                        _busyMessage.value = null
+                        _statusMessage.value = "The archive produced no files: ${extraction.value.errorDetail}"
+                        return@launch
+                    }
+                    val state = refreshContainerProbe(
+                        ContainerState(
+                            rootfsInstalled = true,
+                            rootfsDigest = digest.hex(),
+                            rootfsBytes = digest.bytesRead,
+                            rootfsFileCount = extraction.value.files.size,
+                            installedAtEpochMillis = System.currentTimeMillis(),
+                            detail = "Extracted ${extraction.value.files.size} files from a user-supplied archive.",
+                        ),
+                    )
+                    publishContainer(state)
+                    _busyMessage.value = null
+                    _statusMessage.value = "Rootfs imported: ${extraction.value.files.size} files, " +
+                        "sha256 ${digest.hex().take(12)}…"
+                    logs.info("Container", "rootfs imported, ${extraction.value.files.size} files")
+                }
+            }
+        }
+    }
+
+    /** Creates the container layout and records what is present. Never claims a runtime works. */
+    fun initializeContainer() {
+        val layout = containerLayout()
+        layout.values.forEach { File(it).mkdirs() }
+        val state = refreshContainerProbe(_container.value.copy(initialized = true, initializedAtEpochMillis = System.currentTimeMillis()))
+        publishContainer(state)
+        logs.info("Container", "initialised; box64=${state.box64Present} wine=${state.winePresent}")
+        _statusMessage.value = if (state.lastPreflight.isEmpty()) {
+            "Container initialised. All expected components are present."
+        } else {
+            "Container initialised, but it cannot launch yet: ${state.lastPreflight.joinToString(" ")}"
+        }
+    }
+
+    /** Maps the selected PE and reports the imports the platform cannot bind. */
+    fun diagnoseExecutable(path: String, label: String) {
+        scope.launch {
+            when (val result = NativeBridge.loadPe32Image(path)) {
+                is NativeBridge.NativeResult.Failure -> {
+                    _statusMessage.value = "$label: PE loader rejected the file — ${result.detail}"
+                }
+
+                is NativeBridge.NativeResult.Success -> {
+                    val report = result.value
+                    _statusMessage.value = buildString {
+                        append("$label: mapped ")
+                        append(report.mappedBytes)
+                        append(" bytes, entry 0x")
+                        append(report.entryPoint.toString(16))
+                        append(", ")
+                        append(report.importCount)
+                        append(" imports, ")
+                        append(report.missingImports.size)
+                        append(" unresolvable.")
+                    }
+                    logs.info("PE", "$label mapped; missing ${report.missingImports.take(8)}")
+                }
+            }
+        }
     }
 
     // ---- runtime component acquisition ------------------------------------

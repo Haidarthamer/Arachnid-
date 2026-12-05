@@ -3,6 +3,26 @@
 All notable changes to Project Arachnid. Versions follow semantic versioning;
 the project is pre-1.0, so the platform contract is still moving.
 
+## [1.0.0-beta.1] — 2026-12-05
+
+First beta build with container management. Experimental; no PE has executed.
+
+### Added
+
+- Container screen: import a user-supplied rootfs archive (tar.gz) through SAF,
+  digest the copied bytes, extract with the native tar.gz reader, and report the
+  file count; initialise the container layout; show the launch preflight computed
+  from files that actually exist on disk (`usr/local/bin/box64`, the wine loader).
+- `ContainerState` persisted in `state/container.json`.
+- `ArachnidController.importRootfs`, `initializeContainer`, `diagnoseExecutable`
+  (maps a PE and reports unresolvable imports via the native loader).
+
+### Honest status
+
+- No rootfs is bundled or redistributed: Arachnid does not ship a Linux userland.
+- No PE has executed; the beta says so on the launch preflight card.
+- The Amazing Spider-Man remains `NOT_TESTED`.
+
 ## [0.7.0] — 2026-12-05
 
 Upstream integration, grounded in the actual Winlator commit rather than a summary.

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.arachnid.runtime.data.ArachnidController
 import com.arachnid.runtime.ui.screens.AboutScreen
+import com.arachnid.runtime.ui.screens.ContainerScreen
 import com.arachnid.runtime.ui.screens.DiagnosticsScreen
 import com.arachnid.runtime.ui.screens.GameDetailsScreen
 import com.arachnid.runtime.ui.screens.HomeScreen
@@ -54,6 +56,10 @@ sealed interface Destination {
 
     data object Runtime : Destination {
         override val title = "Runtime"
+    }
+
+    data object Container : Destination {
+        override val title = "Container"
     }
 
     data object Settings : Destination {
@@ -83,6 +89,7 @@ private val navItems = listOf(
     NavItem(Destination.Home, Icons.Filled.Home),
     NavItem(Destination.Library, Icons.Filled.SportsEsports),
     NavItem(Destination.Runtime, Icons.Filled.Memory),
+    NavItem(Destination.Container, Icons.Filled.Storage),
     NavItem(Destination.Settings, Icons.Filled.Settings),
     NavItem(Destination.Diagnostics, Icons.Filled.BugReport),
 )
@@ -179,6 +186,8 @@ fun ArachnidApp(controller: ArachnidController) {
                 Destination.Validation -> ValidationScreen(controller)
 
                 Destination.Runtime -> RuntimeScreen(controller)
+
+                Destination.Container -> ContainerScreen(controller)
                 Destination.Settings -> SettingsScreen(controller = controller, onOpenAbout = { navigate(Destination.About) })
                 Destination.Diagnostics -> DiagnosticsScreen(controller)
                 Destination.About -> AboutScreen(controller)
