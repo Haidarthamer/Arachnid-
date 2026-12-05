@@ -9,7 +9,7 @@
 # a transient console.
 #
 # Usage: scripts/build_runtime_arm64.sh <step>
-#   step = inputs | box64-linux | box64-android | testpe | execute
+#   step = inputs | box64-linux | box64-android | testpe | execute | pe-attempt
 #
 # Exit status: 0 when the step produced what it claims, 1 otherwise. A failing
 # step still writes its report, so a red CI run leaves readable evidence.
@@ -320,12 +320,58 @@ step_execute() {
     return 1
 }
 
+# Attempt to execute the PE32 probe directly through the translator.
+#
+# Box64 loads ELF objects, not PE images, so this is expected to fail. The point
+# is to record *how* it fails and under which loader, because "it does not work"
+# is not evidence. Both attempts are captured: the ARM64 translator under qemu,
+# and the x86-64 runner itself (which also has no Windows loader).
+step_pe_attempt() {
+    local box64="${BOX64_BIN:-${RUNNER_TEMP:-/tmp}/box64/build-linux/box64}"
+    local pe="${RUNNER_TEMP:-/tmp}/hello_x86.exe"
+    if [[ ! -f "${pe}" ]]; then
+        write_report "no-probe" '{"reason": "the PE32 probe was not built, so nothing could be attempted"}'
+        return 1
+    fi
+
+    local dir="${RUNNER_TEMP:-/tmp}"
+    local via_box64_out="${dir}/pe-box64.out" via_box64_err="${dir}/pe-box64.err"
+    local native_out="${dir}/pe-native.out" native_err="${dir}/pe-native.err"
+    : >"${via_box64_out}"; : >"${via_box64_err}"; : >"${native_out}"; : >"${native_err}"
+
+    local box64_status=127
+    if [[ -x "${box64}" ]]; then
+        log "== attempt 1: qemu-aarch64 + box64 + hello_x86.exe"
+        qemu-aarch64 -L /usr/aarch64-linux-gnu "${box64}" "${pe}" \
+            >"${via_box64_out}" 2>"${via_box64_err}"
+        box64_status=$?
+        log "-- exit=${box64_status}"
+        head -20 "${via_box64_err}" | tee -a "${LOG}"
+    fi
+
+    log "== attempt 2: the runner's own loader"
+    "${pe}" >"${native_out}" 2>"${native_err}"
+    local native_status=$?
+    log "-- exit=${native_status}"
+    head -5 "${native_err}" | tee -a "${LOG}"
+
+    local extra
+    extra="$(python3 "${ROOT}/scripts/pe_attempt_report.py" \
+        "${pe}" "${box64_status}" "${via_box64_out}" "${via_box64_err}" \
+        "${native_status}" "${native_out}" "${native_err}")"
+    log "== conclusion"
+    log "$(echo "${extra}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conclusion",""))')"
+    write_report "attempted" "${extra}"
+    return 0
+}
+
 case "${STEP}" in
     inputs) step_inputs ;;
     box64-linux) step_box64_linux ;;
     box64-android) step_box64_android ;;
     testpe) step_testpe ;;
     execute) step_execute ;;
+    pe-attempt) step_pe_attempt ;;
     *) echo "unknown step '${STEP}'" >&2; exit 2 ;;
 esac
 

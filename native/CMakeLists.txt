@@ -20,6 +20,7 @@ set(ARCHNID_CORE_SOURCES
     src/archive/safe_extract.cpp
     src/archive/tar_gz.cpp
     src/elf/elf_image.cpp
+    src/pe/pe_loader.cpp
     src/process/process_manager.cpp
     src/device/proc_parsing.cpp
     src/device/device_info.cpp

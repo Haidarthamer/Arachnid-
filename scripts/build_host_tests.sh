@@ -21,6 +21,7 @@ SOURCES=(
   "${ROOT}/native/src/archive/safe_extract.cpp"
   "${ROOT}/native/src/archive/tar_gz.cpp"
   "${ROOT}/native/src/elf/elf_image.cpp"
+  "${ROOT}/native/src/pe/pe_loader.cpp"
   "${ROOT}/native/src/process/process_manager.cpp"
   "${ROOT}/native/src/device/proc_parsing.cpp"
   "${ROOT}/native/src/device/device_info.cpp"

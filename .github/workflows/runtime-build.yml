@@ -20,6 +20,7 @@ on:
       - 'scripts/execution_report.py'
       - 'tests/win32/**'
       - 'tests/linux/**'
+      - 'scripts/pe_attempt_report.py'
       - '.github/workflows/runtime-build.yml'
   workflow_dispatch:
 
@@ -120,6 +121,12 @@ jobs:
         id: testpe
         continue-on-error: true
         run: bash scripts/build_runtime_arm64.sh testpe
+
+      - name: Attempt to execute the PE32 probe through the translator
+        id: pe_attempt
+        if: always()
+        continue-on-error: true
+        run: bash scripts/build_runtime_arm64.sh pe-attempt
 
       - name: Summarise
         if: always()
